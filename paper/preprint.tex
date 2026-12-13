@@ -50,7 +50,7 @@
 \maketitle
 
 \begin{abstract}
-We prove an unconditional superpolynomial size lower bound of $n^{\Omega(\log \log n)}$ for \textbf{Unrestricted General $\DagResXor$} (parity resolution with arbitrary DAG sharing, arbitrary proof depth, arbitrary variable/parity re-asking, and arbitrary semantic weakening) refuting the Bit Pigeonhole Principle $\BPHP(2^\ell + 1 \to 2^\ell)$, where $n = 2^\ell$ and the ambient bit-dimension is $N = (n+1)\ell$. Our proof is elementary, self-contained, and completely machine-verified in Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) using only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+We prove an unconditional superpolynomial size lower bound of $n^{\Omega(\log \log n)}$ for \textbf{Unrestricted General $\DagResXor$} (parity resolution with arbitrary DAG sharing, arbitrary proof depth, arbitrary variable/parity re-asking, and arbitrary semantic weakening) refuting the Bit Pigeonhole Principle $\BPHP(2^\ell + 1 \to 2^\ell)$, where $n = 2^\ell$ and the ambient bit-dimension is $N = (n+1)\ell$. We prove the bounds first for the \emph{stronger bundled collision-axiom encoding} (axioms $A_{p,q} = \{x : x_p = x_q\}$ of codimension~$\ell$) and transfer every result via an explicit \emph{factor-2 simulation} (\texttt{BphpCnfDagResXor.toBundled}) to the \emph{standard CNF encoding} (clauses $A_{p,q,v} = \{x : x_p = v \wedge x_q = v\}$ of codimension~$2\ell$). Our proof is elementary, self-contained, and completely machine-verified in Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) using only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
 
 The proof rests on four modular pillars:
 \begin{enumerate}
@@ -76,21 +76,22 @@ We resolve both obstructions in a completely self-contained framework. Moving th
 
 Let $\ell \in \N$ and $n = 2^\ell$. The ambient $\F_2$-vector space for $\BPHP(n + 1 \to n)$ is $V_\ell = (\F_2^\ell)^{n+1}$ of dimension $N = (2^\ell + 1)\ell$, equipped with the standard inner product $\langle a, x \rangle = \sum_{p,b} a_{p,b} x_{p,b} \in \F_2$.
 
-\begin{definition}[Affine Subspaces and Collision Axioms]
+\begin{definition}[Affine Subspaces, Bundled Collision Axioms, and Standard CNF Clauses]
 A non-empty affine subspace $H = (W, x_0)$ consists of a linear subspace $W \le V_\ell$ and a base point $x_0 \in V_\ell$, with point set
 \[
   H \;=\; \{x \in V_\ell : \forall a \in W,\; \langle a, x \rangle = \langle a, x_0 \rangle\},
 \]
-codimension $\codim(H) = \dim_{\F_2}(W)$, and cardinality $|H| = 2^{N - \codim(H)}$. For distinct pigeons $p \neq q \in \operatorname{Fin}(n+1)$, the \emph{collision axiom} is $A_{p,q} = (W_{p,q}, 0)$ with $W_{p,q} = \spn_{\F_2}\{e_{p,b} + e_{q,b} : b \in \operatorname{Fin}\ell\}$, enforcing $x_p = x_q$ ($\dim W_{p,q} = \ell$). The \emph{root} is $H_{\mathrm{root}} = (\{0\}, 0) = V_\ell$.
+codimension $\codim(H) = \dim_{\F_2}(W)$, and cardinality $|H| = 2^{N - \codim(H)}$. For distinct pigeons $p \neq q \in \operatorname{Fin}(n+1)$, the \emph{bundled collision axiom} is $A_{p,q} = (W_{p,q}, 0)$ with $W_{p,q} = \spn_{\F_2}\{e_{p,b} + e_{q,b} : b \in \operatorname{Fin}\ell\}$, enforcing $x_p = x_q$ ($\dim W_{p,q} = \ell$). For $p \neq q$ and hole $v \in \F_2^\ell$, the \emph{standard CNF clause} forbidding $x_p = v \wedge x_q = v$ has falsifying affine subspace $A_{p,q,v} = (W^{\mathrm{CNF}}_{p,q}, \mathbf{v}) = \{x \in V_\ell : x_p = v \wedge x_q = v\}$ of codimension $2\ell$, where $W^{\mathrm{CNF}}_{p,q} = \spn_{\F_2}\{e_{p,b}, e_{q,b} : b \in \operatorname{Fin}\ell\}$; clearly $A_{p,q,v} \subseteq A_{p,q}$. The \emph{root} is $H_{\mathrm{root}} = (\{0\}, 0) = V_\ell$.
 \end{definition}
 
-\begin{definition}[Unrestricted General $\DagResXor$ Refutation (\texttt{BphpDagResXor})]
-A refutation $P$ of size $S$ consists of a sequence $H_0, \dots, H_{S-1}$ of non-empty affine subspaces of $V_\ell$, a root index $r \in \operatorname{Fin} S$ with $H_r = H_{\mathrm{root}}$, and for each $i \in \operatorname{Fin} S$ one of:
+\begin{definition}[Unrestricted General $\DagResXor$ Refutations (\texttt{BphpDagResXor} and \texttt{BphpCnfDagResXor})]
+A refutation $P$ of size $S$ of the \emph{bundled collision-axiom encoding} (\texttt{BphpDagResXor}) consists of a sequence $H_0, \dots, H_{S-1}$ of non-empty affine subspaces of $V_\ell$, a root index $r \in \operatorname{Fin} S$ with $H_r = H_{\mathrm{root}}$, and for each $i \in \operatorname{Fin} S$ one of:
 \begin{enumerate}
   \item \texttt{axiom\_step}: $H_i = A_{p,q}$ for some $p \neq q$;
   \item \texttt{weak\_step}: some $u < i$ with $H_i \subseteq H_u$ semantically (equivalently $H_u.W \le H_i.W$);
   \item \texttt{res\_step}: some $u_1, u_2 < i$ and $a \in V_\ell$ with $H_{u_1}.W = H_{u_2}.W = H_i.W + \spn_{\F_2}\{a\}$ and $H_i \subseteq H_{u_1} \cup H_{u_2}$.
 \end{enumerate}
+A refutation of the \emph{standard CNF encoding} (\texttt{BphpCnfDagResXor}) is defined identically with \texttt{axiom\_step} replaced by \texttt{cnf\_axiom\_step}: $H_i = A_{p,q,v}$ for some $p \neq q$ and $v \in \F_2^\ell$.
 \end{definition}
 
 \begin{lemma}[Upward-Closed Filter Witness Lemma (\texttt{exists\_res\_crossing})]\label{lem:filter}
@@ -102,7 +103,7 @@ Immediate by strong induction on $i \in \operatorname{Fin} S$, applied at $i = r
 \end{proof}
 
 \begin{remark}[Gap-Free Quadratic Baseline]
-Pairing Lemma~\ref{lem:filter} with a point-anchored Hall-closure filter over near-bijections yields $274 \cdot \size(P) \ge 2^\ell(2^\ell + 1)$ for all $\ell \ge 24$ (formalized as \texttt{bphp\_general\_dag\_res\_xor\_quadratic\_lb} in \texttt{BphpGeneralDagQuadratic.lean}).
+Pairing Lemma~\ref{lem:filter} with a point-anchored Hall-closure filter over near-bijections yields $274 \cdot \size(P) \ge 2^\ell(2^\ell + 1)$ for bundled $\BPHP$ (\texttt{bphp\_general\_dag\_res\_xor\_quadratic\_lb}) and $548 \cdot \size(P) \ge 2^\ell(2^\ell + 1)$ for standard CNF $\BPHP$ (\texttt{bphp\_cnf\_dag\_res\_xor\_quadratic\_lb}) for all $\ell \ge 24$.
 \end{remark}
 
 \section{Pillar 1: Characteristic-2 Vandermonde--Reed--Muller Codes}
@@ -330,9 +331,31 @@ For every constant $C \in \N$, there exists $\ell_0 \in \N$ such that for every 
 Set $q = 2^{4(C+2)}$ and $\ell_0 = \max(240,\; 1024 q^2,\; 32(C+2))$. For $\ell \ge \ell_0$, $q(\Delta + d) \le W_{\mathrm{prom}} + 1$ and $d \cdot (2^\ell)^C \le 2^{(C+1)\ell} \le 2^{4(C+2)(d-1)} = q^{d-1}$; apply Theorem~\ref{thm:explicit} and cancel $d > 0$.
 \end{proof}
 
+\subsection{Transfer to the Standard CNF Encoding}
+
+Because $A_{p,q,v} \subseteq A_{p,q}$, simulating a standard-CNF refutation inside the bundled system introduces only one bundled collision axiom per used CNF leaf---a \emph{multiplicative factor of~$2$}, rather than an additive $\binom{n+1}{2}$ overhead.
+
+\begin{theorem}[Factor-2 Simulation (\texttt{BphpCnfDagResXor.toBundled})]\label{thm:cnf-sim}
+For every $\ell \in \N$ and every standard-CNF refutation $P : \mathrm{BphpCnfDagResXor}\ \ell$ of size $S$, there exists a bundled-collision refutation $P' : \mathrm{BphpDagResXor}\ \ell$ of exact size $2S$.
+\end{theorem}
+
+\begin{proof}
+Build $P'$ of length $2S$ in two halves. For $j < S$: if node $j$ of $P$ is a \texttt{cnf\_axiom\_step} for $A_{p,q,v}$, put $H'_j = A_{p,q}$; otherwise put a dummy collision axiom $A_{0,1}$ (valid since $2^\ell + 1 \ge 2$). For $j = S + i$ ($i < S$): put $H'_{S+i} = H_i$; derive each original \texttt{cnf\_axiom\_step} $A_{p,q,v}$ via a single \texttt{weak\_step} from $H'_i = A_{p,q}$ ($i < S + i$), and shift premise indices of all \texttt{weak\_step} and \texttt{res\_step} nodes by $+S$. Setting the root to $S + r$ completes $P'$.
+\end{proof}
+
+\begin{corollary}[Standard CNF Lower Bounds (\texttt{BphpCnfTransfer.lean})]\label{cor:cnf}
+For every Unrestricted General $\DagResXor$ refutation $P$ of the standard CNF encoding of $\BPHP(2^\ell + 1 \to 2^\ell)$:
+\begin{enumerate}
+  \item For all $\ell \ge 24$, $548 \cdot \size(P) \ge 2^\ell(2^\ell + 1)$ (\texttt{bphp\_cnf\_dag\_res\_xor\_quadratic\_lb}).
+  \item For all $\ell \ge 240$, $\sum_{i=0}^{d-1}\binom{W_{\mathrm{prom}}+d}{i} \le 2\,\size(P)\sum_{i=0}^{d-1}\binom{\Delta+d}{i}$ (\texttt{bphp\_cnf\_dag\_res\_xor\_binom\_lb}).
+  \item For all $\ell \ge 240$ and $q(\Delta+d) \le W_{\mathrm{prom}}+1$, $q^{d-1} \le 2 d \cdot \size(P)$ (\texttt{bphp\_cnf\_dag\_res\_xor\_superpoly\_explicit}).
+  \item For every $C \in \N$, there exists $\ell_0 \in \N$ such that for all $\ell \ge \ell_0$, $(2^\ell)^C \le \size(P)$ (\texttt{bphp\_cnf\_dag\_res\_xor\_superpoly}).
+\end{enumerate}
+\end{corollary}
+
 \section{Lean 4 Verification and Open Problems}
 
-The complete formalization consists of four self-contained Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) modules (\texttt{BphpHallClosure.lean}, \texttt{BphpGeneralDagQuadratic.lean}, \texttt{VandermondeRmPromotion.lean}, \texttt{BphpGeneralDagSuperpoly.lean}) compiling with zero errors, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and strictly standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), audited by \texttt{scripts/audit\_axioms.lean}.
+The complete formalization consists of five self-contained Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) modules (\texttt{BphpHallClosure.lean}, \texttt{BphpGeneralDagQuadratic.lean}, \texttt{VandermondeRmPromotion.lean}, \texttt{BphpGeneralDagSuperpoly.lean}, \texttt{BphpCnfTransfer.lean}) compiling with zero errors, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and strictly standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), audited by \texttt{scripts/audit\_axioms.lean}.
 
 Pushing beyond $n^{\Omega(\log \log n)}$ toward $2^{n^{\Omega(1)}}$ reduces to relaxing the Pillar~4 parameter ceilings ($\Delta = O(\ell \log \ell)$, $d < \ell/2$, $W = \ell^2$). Because Pillars~1--3 (Theorem~\ref{thm:subspace-prom}) hold at arbitrary $N, W, d, r$ with zero constant loss, any formula and filter achieving $W/(\Delta + d) \ge 2$ with $d = n^{\Omega(1)}$ immediately yields an exponential lower bound.
 

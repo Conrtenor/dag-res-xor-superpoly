@@ -6,33 +6,39 @@
 
 **Machine-verified in Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) — zero `sorry`, zero custom axioms, zero warnings.**
 
-This repository contains a completely self-contained Lean 4 formalization and accompanying technical preprint proving an **unconditional superpolynomial ($n^{\Omega(\log \log n)}$) size lower bound** for **Unrestricted General `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary proof depth, arbitrary re-asking, and arbitrary semantic weakening `WEAK`) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$.
+This repository contains a completely self-contained Lean 4 formalization and accompanying technical preprint proving an **unconditional superpolynomial ($n^{\Omega(\log \log n)}$) size lower bound** for **Unrestricted General `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary proof depth, arbitrary re-asking, and arbitrary semantic weakening `WEAK`) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$ — proved first for the **stronger bundled collision-axiom encoding** (`BphpDagResXor`, axioms $A_{p,q} = \{x : x_p = x_q\}$) and transferred via an explicit **factor-2 simulation** (`BphpCnfDagResXor.toBundled`) to the **standard CNF encoding** (`BphpCnfDagResXor`, clauses $A_{p,q,v} = \{x : x_p = v \wedge x_q = v\}$).
 
 ---
 
 ## Main Results
 
-Let $n = 2^\ell$ and consider $\mathsf{BPHP}(n + 1 \to n)$ over the ambient $\mathbb{F}_2$-vector space $V = (\mathbb{F}_2^\ell)^{n+1}$ of dimension $N = (n + 1)\ell$, with collision axioms $A_{p,q} = \{x \in V : x_p = x_q\}$ ($p \neq q$). An **Unrestricted General `DAG Res(⊕)`** refutation `P : BphpDagResXor ell` is a DAG of non-empty affine subspaces $H_i = (W_i, x_0^{(i)}) \subseteq V$ derived from collision axioms via unrestricted semantic weakening ($H_i \subseteq H_u$) and parity resolution ($H_i \subseteq H_{u_1} \cup H_{u_2}$ with $W_{u_1} = W_{u_2} = W_i + \operatorname{span}_{\mathbb{F}_2}\{a\}$), terminating at the root $H_{\text{root}} = (\{0\}, 0) = V$.
+Let $n = 2^\ell$ and consider $\mathsf{BPHP}(n + 1 \to n)$ over the ambient $\mathbb{F}_2$-vector space $V = (\mathbb{F}_2^\ell)^{n+1}$ of dimension $N = (n + 1)\ell$.
+- **Bundled collision-axiom encoding (`BphpDagResXor`):** Axioms are the codimension-$\ell$ collision subspaces $A_{p,q} = \{x \in V : x_p = x_q\}$ ($p \neq q$).
+- **Standard CNF encoding (`BphpCnfDagResXor`):** Axioms are the codimension-$2\ell$ falsifying subspaces $A_{p,q,v} = \{x \in V : x_p = v \wedge x_q = v\}$ ($p \neq q$, $v \in \mathbb{F}_2^\ell$) of the width-$2\ell$ CNF clauses $\bigvee_b (x_{p,b} \neq v_b) \vee \bigvee_b (x_{q,b} \neq v_b)$.
 
-### 1. Unconditional Superpolynomial Lower Bound (`bphp_general_dag_res_xor_superpoly`)
-For every constant degree $C \in \mathbb{N}$, there exists $\ell_0 \in \mathbb{N}$ such that for every $\ell \ge \ell_0$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
+In both encodings, an **Unrestricted General `DAG Res(⊕)`** refutation is a DAG of non-empty affine subspaces $H_i = (W_i, x_0^{(i)}) \subseteq V$ derived from axioms via unrestricted semantic weakening ($H_i \subseteq H_u$) and parity resolution ($H_i \subseteq H_{u_1} \cup H_{u_2}$ with $W_{u_1} = W_{u_2} = W_i + \operatorname{span}_{\mathbb{F}_2}\{a\}$), terminating at the root $H_{\text{root}} = (\{0\}, 0) = V$.
+
+Because $A_{p,q,v} \subseteq A_{p,q}$, every standard-CNF leaf is a single `weak_step` from its corresponding collision axiom $A_{p,q}$. Introducing only the collision axioms used by a standard-CNF refutation $P$ yields a bundled refutation `P.toBundled` of **exact size $2 \cdot P.\mathrm{size}$** (a multiplicative factor of $2$, not an additive $\binom{n+1}{2}$ overhead). Thus every lower bound for bundled `BphpDagResXor` transfers immediately to standard CNF `BphpCnfDagResXor`.
+
+### 1. Unconditional Superpolynomial Lower Bound (`bphp_general_dag_res_xor_superpoly`, `bphp_cnf_dag_res_xor_superpoly`)
+For every constant degree $C \in \mathbb{N}$, there exists $\ell_0 \in \mathbb{N}$ such that for every $\ell \ge \ell_0$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of either bundled or standard CNF $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
 $$P.\mathrm{size} \ge (2^\ell)^C = n^C.$$
 
-### 2. Explicit $n^{\Omega(\log \log n)}$ & Exact Binomial Bounds (`bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`)
+### 2. Explicit $n^{\Omega(\log \log n)}$ & Exact Binomial Bounds (`bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, and `bphp_cnf_*`)
 For every $\ell \ge 240$, setting $W = \ell^2$, $\tau = \lfloor \ell / 3 \rfloor$, $d = \lfloor \ell / 4 \rfloor$, $\mathrm{maxC} = \lfloor W / \tau \rfloor$, $t = \lfloor \log_2(\mathrm{maxC}^2) \rfloor + 1$, $\Delta = t \cdot \mathrm{maxC} = O(\ell \log \ell)$, and $W_{\mathrm{prom}} = W + \Delta$:
-$$\sum_{i=0}^{d-1} \binom{W_{\mathrm{prom}} + d}{i} \;\le\; P.\mathrm{size} \cdot \sum_{i=0}^{d-1} \binom{\Delta + d}{i},$$
+$$\sum_{i=0}^{d-1} \binom{W_{\mathrm{prom}} + d}{i} \;\le\; P.\mathrm{size} \cdot \sum_{i=0}^{d-1} \binom{\Delta + d}{i} \quad (\text{bundled}), \qquad \sum_{i=0}^{d-1} \binom{W_{\mathrm{prom}} + d}{i} \;\le\; 2 P.\mathrm{size} \cdot \sum_{i=0}^{d-1} \binom{\Delta + d}{i} \quad (\text{standard CNF}),$$
 and hence for every $q \in \mathbb{N}$ with $q(\Delta + d) \le W_{\mathrm{prom}} + 1$,
-$$q^{d - 1} \;\le\; d \cdot P.\mathrm{size}.$$
-Since $(W_{\mathrm{prom}} + 1)/(\Delta + d) = \Theta(\ell / \log \ell)$ and $d = \Theta(\ell)$, this yields
+$$q^{d - 1} \;\le\; d \cdot P.\mathrm{size} \quad (\text{bundled}), \qquad q^{d - 1} \;\le\; 2 d \cdot P.\mathrm{size} \quad (\text{standard CNF}).$$
+Since $(W_{\mathrm{prom}} + 1)/(\Delta + d) = \Theta(\ell / \log \ell)$ and $d = \Theta(\ell)$, both encodings satisfy
 $$P.\mathrm{size} \;\ge\; \left(\frac{\ell}{O(\log \ell)}\right)^{\Omega(\ell)} \;=\; n^{\Omega(\log \log n)}.$$
 
 ### 3. Arbitrary-$N$ Capped Subspace-Promotion Lower Bound (`subspace_promotion_lower_bound`)
 As a standalone algebraic-combinatorial theorem over $\mathbb{F}_2^N$ (with **zero $N$-dependence** and **zero constant loss**): for any $N \ge W + d$ ($N \ge 1$), any $r \le W$, and any $K$ affine subspaces $E_1, \dots, E_K \subseteq \mathbb{F}_2^N$ of codimension $\ge r$ whose Capped $(1 - 2^{-d})$-Promotion closure (with codimension cap $W$) equals all of $\mathbb{F}_2^N$,
 $$\sum_{t=0}^{d-1} \binom{W + d}{t} \;\le\; K \cdot \sum_{t=0}^{d-1} \binom{W - r + d}{t}.$$
 
-### 4. Gap-Free Quadratic Baseline (`bphp_general_dag_res_xor_quadratic_lb`)
+### 4. Gap-Free Quadratic Baseline (`bphp_general_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_quadratic_lb`)
 For every $\ell \ge 24$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
-$$274 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1).$$
+$$274 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1) \quad (\text{bundled}), \qquad 548 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1) \quad (\text{standard CNF}).$$
 
 ---
 
@@ -66,10 +72,11 @@ flowchart TD
 | File | Description | Key Theorems |
 | :--- | :--- | :--- |
 | [`DagResXorSuperpoly/BphpHallClosure.lean`](DagResXorSuperpoly/BphpHallClosure.lean) | Pure-Mathlib supermodular Hall-closure engine | `dimInterVC_supermodular`, `exists_hallClosure`, `hallClosure_mono`, `dimInterVC_add_span_le` |
-| [`DagResXorSuperpoly/BphpGeneralDagQuadratic.lean`](DagResXorSuperpoly/BphpGeneralDagQuadratic.lean) | Exact `BphpDagResXor` model, upward-closed filter lemma & $\Omega(n^2)$ lower bound | `exists_res_crossing`, `filter_size_lower_bound`, `bphp_general_dag_res_xor_quadratic_lb` |
+| [`DagResXorSuperpoly/BphpGeneralDagQuadratic.lean`](DagResXorSuperpoly/BphpGeneralDagQuadratic.lean) | Bundled `BphpDagResXor` model, upward-closed filter lemma & $\Omega(n^2)$ lower bound | `exists_res_crossing`, `filter_size_lower_bound`, `bphp_general_dag_res_xor_quadratic_lb` |
 | [`DagResXorSuperpoly/VandermondeRmPromotion.lean`](DagResXorSuperpoly/VandermondeRmPromotion.lean) | Pillars 1–3: Char-2 Vandermonde–RM code, Moore reduction, Halving, Lifted-Hamming-Ball seeds | `mooreMatrix_det_ne_zero`, `point_promotion_lower_bound`, `exists_subspace_lifted_seed`, `subspace_promotion_lower_bound` |
-| [`DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean`](DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean) | Pillar 4 & Main Theorems: Hall-closure hash filter, exact binomial & superpolynomial lower bounds | `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
-| [`scripts/audit_axioms.lean`](scripts/audit_axioms.lean) | Kernel `#print axioms` audit script for all 10 main theorems | Confirms strictly `[propext, Classical.choice, Quot.sound]` |
+| [`DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean`](DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean) | Pillar 4 & Bundled Main Theorems: Hall-closure hash filter, exact binomial & superpolynomial lower bounds | `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
+| [`DagResXorSuperpoly/BphpCnfTransfer.lean`](DagResXorSuperpoly/BphpCnfTransfer.lean) | Standard CNF `BphpCnfDagResXor` model, factor-2 simulation & transferred quadratic/superpoly bounds | `BphpCnfDagResXor.toBundled`, `bphp_cnf_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_binom_lb`, `bphp_cnf_dag_res_xor_superpoly_explicit`, `bphp_cnf_dag_res_xor_superpoly` |
+| [`scripts/audit_axioms.lean`](scripts/audit_axioms.lean) | Kernel `#print axioms` audit script for all 15 main declarations | Confirms strictly `[propext, Classical.choice, Quot.sound]` |
 | [`scripts/verify_numerics.py`](scripts/verify_numerics.py) | Standalone Python constructive sanity check for Pillars 1–3 & parameter scaling | Zero external dependencies (Python 3 stdlib) |
 | [`paper/preprint.md`](paper/preprint.md) | Full technical preprint (Markdown + LaTeX math) | Complete self-contained mathematical exposition |
 | [`paper/preprint.tex`](paper/preprint.tex) | arXiv-ready LaTeX source of the preprint | Compilable with `pdflatex` / `xelatex` |

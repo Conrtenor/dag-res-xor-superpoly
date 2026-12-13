@@ -9,7 +9,7 @@
 
 ## Abstract
 
-We prove an unconditional superpolynomial size lower bound of $n^{\Omega(\log \log n)}$ for **Unrestricted General $\mathrm{DAG\ Res}(\oplus)$** (parity resolution with arbitrary DAG reuse, arbitrary proof depth, arbitrary variable/parity re-asking, and arbitrary semantic weakening) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$, where $n = 2^\ell$ and the ambient bit-dimension is $N = (n + 1)\ell$. Our proof is self-contained, elementary, and fully machine-verified in Lean 4 using only Lean's standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`).
+We prove an unconditional superpolynomial size lower bound of $n^{\Omega(\log \log n)}$ for **Unrestricted General $\mathrm{DAG\ Res}(\oplus)$** (parity resolution with arbitrary DAG reuse, arbitrary proof depth, arbitrary variable/parity re-asking, and arbitrary semantic weakening) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$, where $n = 2^\ell$ and the ambient bit-dimension is $N = (n + 1)\ell$. We establish our lower bounds first for the **stronger bundled collision-axiom encoding** (axioms $A_{p,q} = \{x : x_p = x_q\}$ of codimension $\ell$) and transfer every result via an explicit **factor-2 simulation** (`BphpCnfDagResXor.toBundled`) to the **standard CNF encoding** (clauses $A_{p,q,v} = \{x : x_p = v \wedge x_q = v\}$ of codimension $2\ell$). Our proof is self-contained, elementary, and fully machine-verified in Lean 4 using only Lean's standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 The argument rests on four modular components:
 1. **Characteristic-2 Vandermonde–Reed–Muller Dual Codes:** Over $K = \mathbb{F}_{2^N}$ ($k = N - W - d$), we introduce the evaluation code $W_{N,W,d} = \operatorname{span}_K\{m(x)\lambda(x)^j : \deg(m) \le W,\, 0 \le j < 2^k\}$ for an $\mathbb{F}_2$-linear injection $\lambda : \mathbb{F}_2^N \to K$. Using the non-singularity of the $k \times k$ Moore matrix $(\alpha_i^{2^a})$, we constructively reduce every generator into $W + d$ coordinates and obtain $\dim_K W_{N,W,d}^\perp \ge 2^k \sum_{t=0}^{d-1}\binom{W+d}{t}$.
@@ -43,21 +43,24 @@ Let $\ell \in \mathbb{N}$ and $n = 2^\ell$. The ambient $\mathbb{F}_2$-vector sp
 $$V_\ell \;=\; (\mathbb{F}_2^\ell)^{n+1}, \qquad N \;=\; \dim_{\mathbb{F}_2}(V_\ell) \;=\; (2^\ell + 1)\ell.$$
 Each $x \in V_\ell$ assigns to every pigeon $p \in \{0, \dots, 2^\ell\}$ a hole $x_p \in \mathbb{F}_2^\ell$. The standard $\mathbb{F}_2$ inner product is $\langle a, x \rangle = \sum_{p, b} a_{p,b} x_{p,b} \in \mathbb{F}_2$.
 
-**Definition 2.1 (Affine Subspace & Collision Axioms).**
+**Definition 2.1 (Affine Subspace, Bundled Collision Axioms & Standard CNF Clauses).**
 - A non-empty affine subspace $H = (W, x_0)$ consists of a linear subspace $W \le V_\ell$ (its defining parity equations) and a base point $x_0 \in V_\ell$, with point set
   $$H = \{x \in V_\ell : \forall a \in W,\; \langle a, x \rangle = \langle a, x_0 \rangle\}.$$
   Its codimension is $\mathrm{codim}(H) = \dim_{\mathbb{F}_2}(W)$, and $|H| = 2^{N - \mathrm{codim}(H)}$.
-- For distinct pigeons $p \neq q \in \{0, \dots, 2^\ell\}$, the **collision axiom** $A_{p,q} = (W_{p,q}, 0)$ enforces $x_p = x_q$, where $W_{p,q} = \operatorname{span}_{\mathbb{F}_2}\{e_{p,b} + e_{q,b} : b \in \operatorname{Fin}\ell\}$ has $\dim_{\mathbb{F}_2}(W_{p,q}) = \ell$.
+- For distinct pigeons $p \neq q \in \{0, \dots, 2^\ell\}$, the **bundled collision axiom** $A_{p,q} = (W_{p,q}, 0)$ enforces $x_p = x_q$, where $W_{p,q} = \operatorname{span}_{\mathbb{F}_2}\{e_{p,b} + e_{q,b} : b \in \operatorname{Fin}\ell\}$ has $\dim_{\mathbb{F}_2}(W_{p,q}) = \ell$.
+- For distinct pigeons $p \neq q$ and hole $v \in \mathbb{F}_2^\ell$, the **standard CNF clause** forbidding $x_p = v \wedge x_q = v$ has falsifying affine subspace $A_{p,q,v} = (W^{\mathrm{CNF}}_{p,q}, \mathbf{v}) = \{x \in V_\ell : x_p = v \wedge x_q = v\}$ of codimension $2\ell$, where $W^{\mathrm{CNF}}_{p,q} = \operatorname{span}_{\mathbb{F}_2}\{e_{p,b}, e_{q,b} : b \in \operatorname{Fin}\ell\}$. Clearly $A_{p,q,v} \subseteq A_{p,q}$.
 - The **root** (empty clause) is $H_{\mathrm{root}} = (\{0\}, 0)$, whose point set is all of $V_\ell$.
 
-**Definition 2.2 (Unrestricted General $\mathrm{DAG\ Res}(\oplus)$ Refutation — `BphpDagResXor`).**
-A refutation $P$ of size $S$ consists of a topologically ordered sequence of affine subspaces $H_0, \dots, H_{S-1}$, a designated root index $r \in \operatorname{Fin} S$ with $H_r = H_{\mathrm{root}}$, and for each $i \in \operatorname{Fin} S$ one of three derivation rules:
+**Definition 2.2 (Unrestricted General $\mathrm{DAG\ Res}(\oplus)$ Refutation — `BphpDagResXor` & `BphpCnfDagResXor`).**
+A refutation $P$ of size $S$ of the **bundled collision-axiom encoding** (`BphpDagResXor`) consists of a topologically ordered sequence of affine subspaces $H_0, \dots, H_{S-1}$, a designated root index $r \in \operatorname{Fin} S$ with $H_r = H_{\mathrm{root}}$, and for each $i \in \operatorname{Fin} S$ one of three derivation rules:
 1. **`axiom_step`:** $H_i = A_{p,q}$ for some $p \neq q$.
 2. **`weak_step`:** There exists $u < i$ such that $H_i \subseteq H_u$ semantically (equivalently $H_u.W \le H_i.W$, proved in `bphpAff_subset_imp_W_le`).
 3. **`res_step`:** There exist $u_1, u_2 < i$ and a parity vector $a \in V_\ell$ such that
    $$H_{u_1}.W = H_{u_2}.W = H_i.W + \operatorname{span}_{\mathbb{F}_2}\{a\}, \qquad H_i \subseteq H_{u_1} \cup H_{u_2}.$$
 
-Note that this formulation imposes **zero structural restrictions**: nodes may have arbitrary fan-out (DAG sharing), arbitrary depth, repeated queries along any path, and arbitrary semantic weakening.
+A refutation of the **standard CNF encoding** (`BphpCnfDagResXor`) is defined identically except that `axiom_step` is replaced by `cnf_axiom_step`: $H_i = A_{p,q,v}$ for some $p \neq q$ and $v \in \mathbb{F}_2^\ell$.
+
+Note that both formulations impose **zero structural restrictions**: nodes may have arbitrary fan-out (DAG sharing), arbitrary depth, repeated queries along any path, and arbitrary semantic weakening. Moreover, because every standard CNF leaf satisfies $A_{p,q,v} \subseteq A_{p,q}$, the bundled encoding is strictly stronger (up to a factor of $2$ in proof size; Section 7.4).
 
 **Lemma 2.3 (Upward-Closed Filter Witness Lemma — `exists_res_crossing`).**
 *Let $\mathcal{F}$ be any predicate on non-empty affine subspaces of $V_\ell$ such that:*
@@ -69,7 +72,7 @@ Note that this formulation imposes **zero structural restrictions**: nodes may h
 
 *Proof.* By strong induction on $i \in \operatorname{Fin} S$: if $\mathcal{F}(H_i)$ holds, $i$ cannot be an axiom (by 2); if $i$ is a `weak_step` from $u < i$, then $\mathcal{F}(H_u)$ holds (by 3) and induction applies to $u$; if $i$ is a `res_step` from $u_1, u_2 < i$ and either $\mathcal{F}(H_{u_1})$ or $\mathcal{F}(H_{u_2})$ holds, induction applies to that premise; otherwise $i$ itself is the crossing node. Applying this to $i = r$ (by 1) completes the proof. $\square$
 
-*(Remark: As a warmup verified in `BphpGeneralDagQuadratic.lean`, pairing Lemma 2.3 with a point-anchored Hall-closure filter over near-bijections already yields the unconditional gap-free bound $274 \cdot P.\mathrm{size} \ge 2^\ell(2^\ell + 1)$ for all $\ell \ge 24$, `bphp_general_dag_res_xor_quadratic_lb`.)*
+*(Remark: As a warmup verified in `BphpGeneralDagQuadratic.lean`, pairing Lemma 2.3 with a point-anchored Hall-closure filter over near-bijections already yields the unconditional gap-free bound $274 \cdot P.\mathrm{size} \ge 2^\ell(2^\ell + 1)$ for bundled $\mathsf{BPHP}$ and $548 \cdot P.\mathrm{size} \ge 2^\ell(2^\ell + 1)$ for standard CNF $\mathsf{BPHP}$, for all $\ell \ge 24$.)*
 
 ---
 
@@ -273,18 +276,35 @@ $$(2^\ell)^C \;\le\; P.\mathrm{size}.$$
 
 *Proof.* Set $q = 2^{4(C+2)}$ and $\ell_0 = \max(240,\; 1024 q^2,\; 32(C+2))$. For $\ell \ge \ell_0$, elementary natural-number arithmetic verifies $q(\Delta + d) \le W_{\mathrm{prom}} + 1$ (since $\Delta = O(\ell \log \ell)$ and $W_{\mathrm{prom}} \ge \ell^2$) as well as $d \cdot (2^\ell)^C \le 2^{\ell + C\ell} \le 2^{4(C+2)(d-1)} = q^{d-1}$. Applying Theorem 7.2 and canceling $d > 0$ completes the proof. $\square$
 
+### 7.4 Transfer to the Standard CNF Encoding
+
+Because every standard CNF leaf $A_{p,q,v} = \{x : x_p = v \wedge x_q = v\}$ is a semantic subset of the bundled collision axiom $A_{p,q} = \{x : x_p = x_q\}$, simulating a standard-CNF refutation inside the bundled proof system requires only **one bundled axiom node per used CNF leaf**—a **multiplicative factor of $2$**, rather than an additive $\binom{n+1}{2}$ cost for introducing all collision pairs up front.
+
+**Theorem 7.4 (Factor-2 Simulation — `BphpCnfDagResXor.toBundled`).**
+*For every $\ell \in \mathbb{N}$ and every standard-CNF refutation $P : \mathrm{BphpCnfDagResXor}\ \ell$ of size $S$, there is a bundled-collision refutation $P' : \mathrm{BphpDagResXor}\ \ell$ of exact size $2S$.*
+
+*Proof.* Construct $P'$ of length $2S$ in two halves. For $j < S$: if node $j$ of $P$ is a `cnf_axiom_step` with $A_{p,q,v}$, place the bundled collision axiom $A_{p,q}$ at index $j$; otherwise place a dummy collision axiom $A_{0,1}$ (valid for all $\ell \ge 0$ since $2^\ell + 1 \ge 2$). For $j = S + i$ ($i < S$): set $H'_{S+i} = H_i$; if node $i$ of $P$ was a `cnf_axiom_step` for $A_{p,q,v}$, derive $H'_{S+i} = A_{p,q,v} \subseteq A_{p,q} = H'_i$ via a single `weak_step` from $i < S + i$; if node $i$ was a `weak_step` or `res_step`, shift its premise indices by $+S$. Setting the root to $S + r$ completes the refutation. $\square$
+
+**Corollary 7.5 (Standard CNF Lower Bounds — `BphpCnfTransfer.lean`).**
+*For every Unrestricted General $\mathrm{DAG\ Res}(\oplus)$ refutation $P$ of the standard CNF encoding of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$:*
+1. *(Quadratic, `bphp_cnf_dag_res_xor_quadratic_lb`)* For all $\ell \ge 24$, $548 \cdot P.\mathrm{size} \ge 2^\ell(2^\ell + 1)$.
+2. *(Exact binomial, `bphp_cnf_dag_res_xor_binom_lb`)* For all $\ell \ge 240$, $\sum_{i=0}^{d-1}\binom{W_{\mathrm{prom}} + d}{i} \le 2 P.\mathrm{size} \cdot \sum_{i=0}^{d-1}\binom{\Delta + d}{i}$.
+3. *(Explicit $n^{\Omega(\log \log n)}$, `bphp_cnf_dag_res_xor_superpoly_explicit`)* For all $\ell \ge 240$ and $q(\Delta + d) \le W_{\mathrm{prom}} + 1$, $q^{d-1} \le 2 d \cdot P.\mathrm{size}$.
+4. *(Superpolynomial, `bphp_cnf_dag_res_xor_superpoly`)* For every $C \in \mathbb{N}$, there exists $\ell_0 \in \mathbb{N}$ such that for all $\ell \ge \ell_0$, $(2^\ell)^C \le P.\mathrm{size}$.
+
 ---
 
 ## 8. Formal Verification in Lean 4
 
-The entire proof is formalized in 4 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~4,430 lines:
+The entire proof is formalized in 5 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~4,735 lines:
 
 | Module | Role | Key Verified Declarations |
 | :--- | :--- | :--- |
 | `BphpHallClosure.lean` | Supermodular Hall-closure engine | `dimInterVC_supermodular`, `exists_hallClosure`, `hallClosure_mono`, `dimInterVC_add_span_le` |
-| `BphpGeneralDagQuadratic.lean` | `BphpDagResXor` model, filter lemma, $\Omega(n^2)$ bound | `BphpDagResXor`, `exists_res_crossing`, `bphp_general_dag_res_xor_quadratic_lb` |
+| `BphpGeneralDagQuadratic.lean` | Bundled `BphpDagResXor` model, filter lemma, $\Omega(n^2)$ bound | `BphpDagResXor`, `exists_res_crossing`, `bphp_general_dag_res_xor_quadratic_lb` |
 | `VandermondeRmPromotion.lean` | Pillars 1–3 (arbitrary $N$) | `mooreMatrix_det_ne_zero`, `monFn_mul_pow_mem_reducedSpace`, `isPromClosed_of_exact_codim`, `zeroSet_isPromClosed`, `point_promotion_lower_bound`, `exists_subspace_lifted_seed`, `subspace_promotion_lower_bound` |
-| `BphpGeneralDagSuperpoly.lean` | Pillar 4 & Main Theorems | `bphp_pair_collision_le`, `exists_separating_linear_hash`, `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
+| `BphpGeneralDagSuperpoly.lean` | Pillar 4 & Bundled Main Theorems | `bphp_pair_collision_le`, `exists_separating_linear_hash`, `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
+| `BphpCnfTransfer.lean` | Standard CNF `BphpCnfDagResXor` model, factor-2 simulation & transferred bounds | `BphpCnfDagResXor.toBundled`, `bphp_cnf_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_binom_lb`, `bphp_cnf_dag_res_xor_superpoly_explicit`, `bphp_cnf_dag_res_xor_superpoly` |
 
 All proofs compile with `lake build DagResXorSuperpoly` with zero warnings, zero `sorry`/`admit`/`native_decide`, and kernel `#print axioms` audit (`scripts/audit_axioms.lean`) confirms every theorem depends exclusively on `[propext, Classical.choice, Quot.sound]`.
 

@@ -12,7 +12,10 @@ import Mathlib.Data.Nat.Log
 
 Proves an **unconditional superpolynomial size lower bound** for **Unrestricted General
 `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary depth, arbitrary re-asking, arbitrary `WEAK`
-steps) refuting the Bit Pigeonhole Principle `BPHP(2^ℓ + 1 → 2^ℓ)`:
+steps) refuting the **bundled collision-axiom encoding** of the Bit Pigeonhole Principle
+`BPHP(2^ℓ + 1 → 2^ℓ)` (axioms `A_{p, q} = {x | x p = x q}`). See `BphpCnfTransfer.lean` for
+the exact factor-2 simulation transferring all bounds below to the **standard CNF encoding**
+(`A_{p, q, v} = {x | x p = v ∧ x q = v}`):
 
 1. **Exact Binomial Lower Bound (`bphp_general_dag_res_xor_binom_lb`):**
    For every `ℓ ≥ 240` and every `P : BphpDagResXor ℓ`, with `W = ℓ²`, `τ = ℓ / 3`, `d = ℓ / 4`,
@@ -926,9 +929,11 @@ theorem bphp_general_dag_res_xor_superpoly_explicit {ell q : ℕ} (hell : 240 �
 
 /-- **MAIN THEOREM (Unconditional Superpolynomial Bound for Unrestricted General `DAG Res(⊕)`):**
 For **every** constant polynomial degree `C : ℕ`, there exists `ℓ₀ : ℕ` such that for all `ℓ ≥ ℓ₀`
-and **every** Unrestricted General `DAG Res(⊕)` refutation `P` of `BPHP(2^ℓ + 1 → 2^ℓ)` (arbitrary
-DAG sharing, arbitrary depth, arbitrary re-asking, arbitrary `WEAK` steps):
-  `(2 ^ ℓ) ^ C ≤ P.size`. -/
+and **every** Unrestricted General `DAG Res(⊕)` refutation `P` of the bundled collision-axiom
+encoding of `BPHP(2^ℓ + 1 → 2^ℓ)` (arbitrary DAG sharing, arbitrary depth, arbitrary re-asking,
+arbitrary `WEAK` steps):
+  `(2 ^ ℓ) ^ C ≤ P.size`.
+For the standard CNF encoding, see `bphp_cnf_dag_res_xor_superpoly`. -/
 theorem bphp_general_dag_res_xor_superpoly (C : ℕ) :
     ∃ ell₀ : ℕ, ∀ ell : ℕ, ell₀ ≤ ell → ∀ P : BphpDagResXor ell,
       (2 ^ ell) ^ C ≤ P.size := by

@@ -12,9 +12,13 @@ import Mathlib.Data.Fintype.Perm
 
 Proves a completely **unconditional, gap-free `Ω(n²)` size lower bound** for **Unrestricted
 General `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary depth, arbitrary re-asking, arbitrary
-`WEAK` steps) refuting the Bit Pigeonhole Principle `BPHP(n + 1 → n = 2^ℓ)` for all `ℓ ≥ 24`:
+`WEAK` steps) refuting the **bundled collision-axiom encoding** of the Bit Pigeonhole Principle
+`BPHP(n + 1 → n = 2^ℓ)` (axioms `A_{p, q} = {x | x p = x q}`, codim `ℓ`) for all `ℓ ≥ 24`:
 
   `274 * P.size ≥ 2^ℓ * (2^ℓ + 1)`
+
+(See `BphpCnfTransfer.lean` for the exact factor-2 simulation transferring this bound to the
+**standard CNF encoding** `A_{p, q, v} = {x | x p = v ∧ x q = v}`: `548 * P.size ≥ 2^ℓ * (2^ℓ + 1)`.)
 
 using our **Point-Anchored Supermodular Hall-Closure Filter** `𝒰_x` (`x ∈ ℬ_n`):
 
@@ -1249,10 +1253,12 @@ theorem bphpFilter_res_crossing_le {ell : ℕ} (hell : 24 ≤ ell)
       omega
 
 /-- **MAIN THEOREM (Unconditional `Ω(n²)` Lower Bound for Unrestricted General `DAG Res(⊕)`):**
-For every `ℓ ≥ 24` and every **Unrestricted General `DAG Res(⊕)`** refutation `P` of
-`BPHP(2^ℓ + 1 → 2^ℓ)` (arbitrary DAG sharing, arbitrary depth, arbitrary re-asking, arbitrary
-`WEAK` steps):
-  `274 * P.size ≥ 2^ℓ * (2^ℓ + 1)`. -/
+For every `ℓ ≥ 24` and every **Unrestricted General `DAG Res(⊕)`** refutation `P` of the bundled
+collision-axiom encoding of `BPHP(2^ℓ + 1 → 2^ℓ)` (arbitrary DAG sharing, arbitrary depth,
+arbitrary re-asking, arbitrary `WEAK` steps):
+  `274 * P.size ≥ 2^ℓ * (2^ℓ + 1)`.
+For the standard CNF encoding, see `bphp_cnf_dag_res_xor_quadratic_lb`
+(`548 * P.size ≥ 2^ℓ * (2^ℓ + 1)`). -/
 theorem bphp_general_dag_res_xor_quadratic_lb {ell : ℕ} (hell : 24 ≤ ell)
     (P : BphpDagResXor ell) :
     2 ^ ell * (2 ^ ell + 1) ≤ 274 * P.size := by

@@ -7,3 +7,4 @@ import DagResXorSuperpoly.BphpHallClosure
 import DagResXorSuperpoly.BphpGeneralDagQuadratic
 import DagResXorSuperpoly.VandermondeRmPromotion
 import DagResXorSuperpoly.BphpGeneralDagSuperpoly
+import DagResXorSuperpoly.BphpCnfTransfer
