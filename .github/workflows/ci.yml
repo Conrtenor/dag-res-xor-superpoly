@@ -1,0 +1,33 @@
+name: Lean 4 CI & Axiom Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Lean 4 proofs
+        uses: leanprover/lean-action@v1
+
+      - name: Audit sorry / admit / custom axioms
+        run: |
+          if grep -rnE "\b(sorry|admit|native_decide)\b" DagResXorSuperpoly.lean DagResXorSuperpoly/; then
+            echo "ERROR: Found forbidden proof shortcut!"
+            exit 1
+          fi
+          if grep -rnE "^[[:space:]]*axiom[[:space:]]" DagResXorSuperpoly.lean DagResXorSuperpoly/; then
+            echo "ERROR: Found custom axiom declaration!"
+            exit 1
+          fi
+          echo "Zero sorry/admit/axiom/native_decide confirmed."
+
+      - name: Verify #print axioms on all main theorems
+        run: |
+          lake env lean scripts/audit_axioms.lean

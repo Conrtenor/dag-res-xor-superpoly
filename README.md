@@ -1,0 +1,115 @@
+# Superpolynomial Lower Bound for Unrestricted General DAG Res(⊕)
+
+**Machine-verified in Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) — zero `sorry`, zero custom axioms, zero warnings.**
+
+This repository contains a completely self-contained Lean 4 formalization and accompanying technical preprint proving an **unconditional superpolynomial ($n^{\Omega(\log \log n)}$) size lower bound** for **Unrestricted General `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary proof depth, arbitrary re-asking, and arbitrary semantic weakening `WEAK`) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$.
+
+---
+
+## Main Results
+
+Let $n = 2^\ell$ and consider $\mathsf{BPHP}(n + 1 \to n)$ over the ambient $\mathbb{F}_2$-vector space $V = (\mathbb{F}_2^\ell)^{n+1}$ of dimension $N = (n + 1)\ell$, with collision axioms $A_{p,q} = \{x \in V : x_p = x_q\}$ ($p \neq q$). An **Unrestricted General `DAG Res(⊕)`** refutation `P : BphpDagResXor ell` is a DAG of non-empty affine subspaces $H_i = (W_i, x_0^{(i)}) \subseteq V$ derived from collision axioms via unrestricted semantic weakening ($H_i \subseteq H_u$) and parity resolution ($H_i \subseteq H_{u_1} \cup H_{u_2}$ with $W_{u_1} = W_{u_2} = W_i + \operatorname{span}_{\mathbb{F}_2}\{a\}$), terminating at the root $H_{\text{root}} = (\{0\}, 0) = V$.
+
+### 1. Unconditional Superpolynomial Lower Bound (`bphp_general_dag_res_xor_superpoly`)
+For every constant degree $C \in \mathbb{N}$, there exists $\ell_0 \in \mathbb{N}$ such that for every $\ell \ge \ell_0$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
+$$P.\mathrm{size} \ge (2^\ell)^C = n^C.$$
+
+### 2. Explicit $n^{\Omega(\log \log n)}$ & Exact Binomial Bounds (`bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`)
+For every $\ell \ge 240$, setting $W = \ell^2$, $\tau = \lfloor \ell / 3 \rfloor$, $d = \lfloor \ell / 4 \rfloor$, $\mathrm{maxC} = \lfloor W / \tau \rfloor$, $t = \lfloor \log_2(\mathrm{maxC}^2) \rfloor + 1$, $\Delta = t \cdot \mathrm{maxC} = O(\ell \log \ell)$, and $W_{\mathrm{prom}} = W + \Delta$:
+$$\sum_{i=0}^{d-1} \binom{W_{\mathrm{prom}} + d}{i} \;\le\; P.\mathrm{size} \cdot \sum_{i=0}^{d-1} \binom{\Delta + d}{i},$$
+and hence for every $q \in \mathbb{N}$ with $q(\Delta + d) \le W_{\mathrm{prom}} + 1$,
+$$q^{d - 1} \;\le\; d \cdot P.\mathrm{size}.$$
+Since $(W_{\mathrm{prom}} + 1)/(\Delta + d) = \Theta(\ell / \log \ell)$ and $d = \Theta(\ell)$, this yields
+$$P.\mathrm{size} \;\ge\; \left(\frac{\ell}{O(\log \ell)}\right)^{\Omega(\ell)} \;=\; n^{\Omega(\log \log n)}.$$
+
+### 3. Arbitrary-$N$ Capped Subspace-Promotion Lower Bound (`subspace_promotion_lower_bound`)
+As a standalone algebraic-combinatorial theorem over $\mathbb{F}_2^N$ (with **zero $N$-dependence** and **zero constant loss**): for any $N \ge W + d$ ($N \ge 1$), any $r \le W$, and any $K$ affine subspaces $E_1, \dots, E_K \subseteq \mathbb{F}_2^N$ of codimension $\ge r$ whose Capped $(1 - 2^{-d})$-Promotion closure (with codimension cap $W$) equals all of $\mathbb{F}_2^N$,
+$$\sum_{t=0}^{d-1} \binom{W + d}{t} \;\le\; K \cdot \sum_{t=0}^{d-1} \binom{W - r + d}{t}.$$
+
+### 4. Gap-Free Quadratic Baseline (`bphp_general_dag_res_xor_quadratic_lb`)
+For every $\ell \ge 24$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
+$$274 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1).$$
+
+---
+
+## Proof Architecture (4 Pillars)
+
+```mermaid
+flowchart TD
+    P1["Pillar 1: Char-2 Vandermonde-RM Code<br/>(Moore-matrix reduction over GF(2^N))"]
+    P2["Pillar 2: Halving Reduction & Vandermonde Invariance<br/>(Exact Point-Promotion Bound: |B| >= 2^k * RM(W+d, d-1))"]
+    P3["Pillar 3: Lifted-Hamming-Ball Subspace-Seed Lemma<br/>(Cancels 2^k cleanly -> N-free Subspace-Promotion Bound)"]
+    P4["Pillar 4: Zero-Gap Supermodular Hall-Closure Filter<br/>(Linear-Hash Separation -> Truncation forces promClosure = univ)"]
+    MT["Main Theorem: Unconditional n^{Omega(log log n)} Lower Bound<br/>for Unrestricted General DAG Res(oplus) on BPHP"]
+
+    P1 --> P2 --> P3 --> MT
+    P4 --> MT
+```
+
+1. **Characteristic-2 Vandermonde–Reed–Muller Dual Code (`VandermondeRmPromotion.lean`):**
+   Over $K = \mathbb{F}_{2^N}$ ($k = N - W - d$), with an $\mathbb{F}_2$-linear injection $\lambda : \mathbb{F}_2^N \to K$, the invertible $k \times k$ Moore matrix $(\alpha_i^{2^a})$ reduces every monomial-power product $m(x)\lambda(x)^j$ ($\deg(m) \le W$, $j < 2^k$) into $\mathcal{S} = \operatorname{span}_K\{m_2(x_{k..N-1})\lambda(x)^j : \deg(m_2) \le W, j < 2^k\}$, bounding $\dim_K \mathcal{S}^\perp \ge 2^k \sum_{t < d} \binom{W+d}{t}$.
+2. **Halving Reduction & Vandermonde Promotion Invariance (`VandermondeRmPromotion.lean`):**
+   Every function $v \in \mathcal{S}^\perp$ has a promotion-closed zero set (by Vandermonde determinant non-singularity on every exact-codimension-$W$ affine subspace, lifted to codimension $\le W$ via the Halving Reduction Lemma), giving $|B| \ge 2^{N - W - d} \sum_{t < d} \binom{W+d}{t}$ whenever $\mathrm{promClosure}_{W,d}(B) = \mathbb{F}_2^N$.
+3. **Lifted-Hamming-Ball Subspace-Seed Lemma (`VandermondeRmPromotion.lean`):**
+   Each codimension-$r$ affine subspace $E \subseteq \mathbb{F}_2^N$ is generated under $(W, d)$-promotion by an explicit lifted Hamming ball $B_E \subseteq E$ of size $2^{N - W - d} \sum_{t < d} \binom{W - r + d}{t}$. Taking the union across $K$ subspaces cancels $2^{N - W - d}$ with zero constant loss.
+4. **Zero-Gap Supermodular Hall-Closure Filter with Linear-Hash Separation (`BphpHallClosure.lean`, `BphpGeneralDagSuperpoly.lean`):**
+   Truncating a refutation $P$ at codimension $W = \ell^2$, the supermodular Hall-closure $\mathrm{Cl}_\tau(H.W)$ ($\tau = \lfloor \ell/3 \rfloor$) is strictly monotone under `WEAK` (`hallClosure_mono`) and bounded in size by $\mathrm{maxC} = \lfloor W/\tau \rfloor$. At any putative `RES` crossing, adding $t \cdot |\mathrm{Cl}_\tau(H.W)| \le \Delta$ separating linear hash equations produces an affine subspace $K \subseteq H$ of codimension $\le W + \Delta$ whose non-promoted density exceeds the collision fraction on $\mathrm{Cl}_\tau(W')$, forcing $\mathrm{promClosure}_{W+\Delta, d}(U_0) = \mathbb{F}_2^N$.
+
+---
+
+## Repository Layout
+
+| File | Description | Key Theorems |
+| :--- | :--- | :--- |
+| [`DagResXorSuperpoly/BphpHallClosure.lean`](DagResXorSuperpoly/BphpHallClosure.lean) | Pure-Mathlib supermodular Hall-closure engine | `dimInterVC_supermodular`, `exists_hallClosure`, `hallClosure_mono`, `dimInterVC_add_span_le` |
+| [`DagResXorSuperpoly/BphpGeneralDagQuadratic.lean`](DagResXorSuperpoly/BphpGeneralDagQuadratic.lean) | Exact `BphpDagResXor` model, upward-closed filter lemma & $\Omega(n^2)$ lower bound | `exists_res_crossing`, `filter_size_lower_bound`, `bphp_general_dag_res_xor_quadratic_lb` |
+| [`DagResXorSuperpoly/VandermondeRmPromotion.lean`](DagResXorSuperpoly/VandermondeRmPromotion.lean) | Pillars 1–3: Char-2 Vandermonde–RM code, Moore reduction, Halving, Lifted-Hamming-Ball seeds | `mooreMatrix_det_ne_zero`, `point_promotion_lower_bound`, `exists_subspace_lifted_seed`, `subspace_promotion_lower_bound` |
+| [`DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean`](DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean) | Pillar 4 & Main Theorems: Hall-closure hash filter, exact binomial & superpolynomial lower bounds | `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
+| [`scripts/audit_axioms.lean`](scripts/audit_axioms.lean) | Kernel `#print axioms` audit script for all 10 main theorems | Confirms strictly `[propext, Classical.choice, Quot.sound]` |
+| [`scripts/verify_numerics.py`](scripts/verify_numerics.py) | Standalone Python constructive sanity check for Pillars 1–3 & parameter scaling | Zero external dependencies (Python 3 stdlib) |
+| [`paper/preprint.md`](paper/preprint.md) | Full technical preprint (Markdown + LaTeX math) | Complete self-contained mathematical exposition |
+| [`paper/preprint.tex`](paper/preprint.tex) | arXiv-ready LaTeX source of the preprint | Compilable with `pdflatex` / `xelatex` |
+
+---
+
+## Building & Auditing Locally
+
+Requires [elan / Lean 4](https://github.com/leanprover/elan) (automatically selects `leanprover/lean4:v4.36.0` via `lean-toolchain`).
+
+```bash
+# 1. Fetch prebuilt Mathlib oleans (recommended for fast first build)
+lake exe cache get
+
+# 2. Build the entire library
+lake build DagResXorSuperpoly
+
+# 3. Verify zero sorry / admit / native_decide / custom axioms
+grep -rnE "\b(sorry|admit|native_decide)\b" DagResXorSuperpoly.lean DagResXorSuperpoly/
+grep -rnE "^[[:space:]]*axiom[[:space:]]" DagResXorSuperpoly.lean DagResXorSuperpoly/
+
+# 4. Run kernel #print axioms audit on all main theorems
+lake env lean scripts/audit_axioms.lean
+
+# 5. (Optional) Run standalone numerical constructive check
+python3 scripts/verify_numerics.py
+```
+
+---
+
+## Preprint & Citation
+
+Read the full mathematical write-up in [`paper/preprint.md`](paper/preprint.md) or compile [`paper/preprint.tex`](paper/preprint.tex).
+
+```bibtex
+@misc{kurhan2026dagresxorsuperpoly,
+  author       = {Mert Kurhan},
+  title        = {An Unconditional Superpolynomial Size Lower Bound for Unrestricted General DAG Res($\oplus$) via Characteristic-2 Vandermonde--Reed--Muller Codes and Supermodular Hall Closure},
+  year         = {2026},
+  howpublished = {\url{https://github.com/Conrtenor/dag-res-xor-superpoly}},
+  note         = {Machine-verified in Lean 4 (v4.36.0 / Mathlib v4.36.0)}
+}
+```
+
+## License
+
+Released under the [Apache License 2.0](LICENSE). Copyright (c) 2026 Mert Kurhan.

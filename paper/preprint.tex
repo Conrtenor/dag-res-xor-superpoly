@@ -1,0 +1,339 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\BPHP}{\mathsf{BPHP}}
+\newcommand{\ResXor}{\mathrm{Res}(\oplus)}
+\newcommand{\DagResXor}{\mathrm{DAG\ Res}(\oplus)}
+\newcommand{\codim}{\operatorname{codim}}
+\newcommand{\prom}{\operatorname{promClosure}}
+\newcommand{\Cl}{\operatorname{Cl}}
+\newcommand{\wt}{\operatorname{wt}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\spn}{\operatorname{span}}
+\newcommand{\size}{\operatorname{size}}
+\newcommand{\score}{\operatorname{score}}
+\newcommand{\maxC}{\operatorname{maxC}}
+
+\title{An Unconditional Superpolynomial Size Lower Bound for Unrestricted General $\DagResXor$ via Characteristic-2 Vandermonde--Reed--Muller Codes and Supermodular Hall Closure}
+\author{Mert Kurhan\\\texttt{https://github.com/Conrtenor/dag-res-xor-superpoly}}
+\date{2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We prove an unconditional superpolynomial size lower bound of $n^{\Omega(\log \log n)}$ for \textbf{Unrestricted General $\DagResXor$} (parity resolution with arbitrary DAG sharing, arbitrary proof depth, arbitrary variable/parity re-asking, and arbitrary semantic weakening) refuting the Bit Pigeonhole Principle $\BPHP(2^\ell + 1 \to 2^\ell)$, where $n = 2^\ell$ and the ambient bit-dimension is $N = (n+1)\ell$. Our proof is elementary, self-contained, and completely machine-verified in Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) using only Lean's standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+The proof rests on four modular pillars:
+\begin{enumerate}
+  \item \emph{Characteristic-2 Vandermonde--Reed--Muller dual codes:} Over $K = \F_{2^N}$ ($k = N - W - d$), we introduce $\mathcal{W}_{N,W,d} = \spn_K\{m_I(x)\lambda(x)^j : |I| \le W,\, 0 \le j < 2^k\}$ for an $\F_2$-linear injection $\lambda : \F_2^N \to K$. Inverting the $k \times k$ Moore matrix $(\alpha_i^{2^a})$ collapses all generators into $W+d$ coordinates and yields $\dim_K \mathcal{W}_{N,W,d}^\perp \ge 2^k \sum_{t=0}^{d-1}\binom{W+d}{t}$.
+  \item \emph{Halving reduction and Vandermonde promotion invariance:} Every $v \in \mathcal{W}_{N,W,d}^\perp$ has a $(W,d)$-promotion-closed zero set, giving the exact point-promotion bound $|B| \ge 2^{N-W-d}\sum_{t=0}^{d-1}\binom{W+d}{t}$.
+  \item \emph{Lifted-Hamming-Ball Subspace-Seed Lemma:} Every affine subspace $E \subseteq \F_2^N$ of codimension $r \le W$ is generated under $(W,d)$-promotion by an explicit lifted Hamming ball $B_E \subseteq E$ of size $2^{N-W-d}\sum_{t=0}^{d-1}\binom{W-r+d}{t}$. Canceling $2^{N-W-d}$ with zero constant loss gives the $N$-independent subspace-promotion bound $\sum_{t=0}^{d-1}\binom{W+d}{t} \le K \sum_{t=0}^{d-1}\binom{W-r+d}{t}$.
+  \item \emph{Zero-gap supermodular Hall-closure filter with linear-hash separation:} Truncating any $\DagResXor$ refutation $P$ at codimension $W = \ell^2$, the unique maximal supermodular Hall-closure $\Cl_\tau(H.W)$ ($\tau = \lfloor \ell/3 \rfloor$) is strictly monotone under arbitrary semantic weakening. Appending $O(\ell \log \ell)$ separating linear-hash equations at a putative resolution crossing forces the high-codimension nodes of $P$ to $(W+\Delta, d)$-promote all of $\F_2^N$.
+\end{enumerate}
+Substituting $W = \ell^2$, $d = \lfloor \ell/4 \rfloor$, and $\Delta = O(\ell \log \ell)$ yields $\size(P) \ge (\ell / O(\log \ell))^{\Omega(\ell)} = n^{\Omega(\log \log n)}$.
+\end{abstract}
+
+\section{Introduction}
+
+Resolution over $\F_2$-linear equations, $\ResXor$ (also known as $\mathrm{Res}(\mathrm{Lin})$ over $\F_2$), strengthens classical propositional Resolution by allowing clauses to be disjunctions of $\F_2$-linear equations. Geometrically, each derived clause corresponds to its falsifying set: a non-empty affine subspace $H \subseteq \F_2^N$. While exponential lower bounds have been established for tree-like $\ResXor$ and restricted DAG fragments (such as regular or bottom-regular proofs), proving unconditional superpolynomial size lower bounds for \emph{unrestricted general $\DagResXor$}---allowing arbitrary DAG reuse, arbitrary proof depth, repeated parity queries, and arbitrary semantic weakening---must overcome two coupled barriers:
+\begin{enumerate}
+  \item \emph{Semantic weakening and non-regularity:} A general DAG proof can drop arbitrary linear equations ($H_i \subseteq H_u$, i.e.\ $H_u.W \le H_i.W$) and later re-derive them. Any semantic filter traversing the DAG must be strictly monotone under arbitrary subspace forgetting with zero loss.
+  \item \emph{Global affine closure across arbitrary windows:} Unlike variable-based Resolution, $\ResXor$ queries arbitrary dense linear combinations across all $N$ bits. Fixed-window Reed--Muller invariants fail on overlapping windows, and pure-$\F_2$ mixed-degree tensor spaces $\mathrm{RM}(M, d-1) \otimes \F_2^{\F_2^k}$ are not closed under affine subspaces that mix window and complement variables (for instance, $f(y, z) = (1 + z)y_1$ vanishes on all but a $2^{-d}$-fraction of an affine subspace without vanishing identically).
+\end{enumerate}
+
+We resolve both obstructions in a completely self-contained framework. Moving the dual code from $\F_2$ to the characteristic-2 extension field $K = \F_{2^N}$ and multiplying low-degree Boolean monomials by Vandermonde powers $\lambda(x)^j$ ($0 \le j < 2^k$) gives promotion invariance simultaneously across \emph{all} affine subspaces of codimension $\le W$. An explicit Lifted-Hamming-Ball Subspace-Seed Lemma then cancels the ambient factor $2^{N-W-d}$ with zero constant loss. Finally, coupling this $N$-free subspace-promotion theorem to a zero-gap supermodular Hall-closure filter with linear-hash separation yields an unconditional $n^{\Omega(\log \log n)}$ size lower bound on $\BPHP(2^\ell + 1 \to 2^\ell)$. Every result is machine-verified in Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}).
+
+\section{Formal Model: Unrestricted General $\DagResXor$ on $\BPHP$}
+
+Let $\ell \in \N$ and $n = 2^\ell$. The ambient $\F_2$-vector space for $\BPHP(n + 1 \to n)$ is $V_\ell = (\F_2^\ell)^{n+1}$ of dimension $N = (2^\ell + 1)\ell$, equipped with the standard inner product $\langle a, x \rangle = \sum_{p,b} a_{p,b} x_{p,b} \in \F_2$.
+
+\begin{definition}[Affine Subspaces and Collision Axioms]
+A non-empty affine subspace $H = (W, x_0)$ consists of a linear subspace $W \le V_\ell$ and a base point $x_0 \in V_\ell$, with point set
+\[
+  H \;=\; \{x \in V_\ell : \forall a \in W,\; \langle a, x \rangle = \langle a, x_0 \rangle\},
+\]
+codimension $\codim(H) = \dim_{\F_2}(W)$, and cardinality $|H| = 2^{N - \codim(H)}$. For distinct pigeons $p \neq q \in \operatorname{Fin}(n+1)$, the \emph{collision axiom} is $A_{p,q} = (W_{p,q}, 0)$ with $W_{p,q} = \spn_{\F_2}\{e_{p,b} + e_{q,b} : b \in \operatorname{Fin}\ell\}$, enforcing $x_p = x_q$ ($\dim W_{p,q} = \ell$). The \emph{root} is $H_{\mathrm{root}} = (\{0\}, 0) = V_\ell$.
+\end{definition}
+
+\begin{definition}[Unrestricted General $\DagResXor$ Refutation (\texttt{BphpDagResXor})]
+A refutation $P$ of size $S$ consists of a sequence $H_0, \dots, H_{S-1}$ of non-empty affine subspaces of $V_\ell$, a root index $r \in \operatorname{Fin} S$ with $H_r = H_{\mathrm{root}}$, and for each $i \in \operatorname{Fin} S$ one of:
+\begin{enumerate}
+  \item \texttt{axiom\_step}: $H_i = A_{p,q}$ for some $p \neq q$;
+  \item \texttt{weak\_step}: some $u < i$ with $H_i \subseteq H_u$ semantically (equivalently $H_u.W \le H_i.W$);
+  \item \texttt{res\_step}: some $u_1, u_2 < i$ and $a \in V_\ell$ with $H_{u_1}.W = H_{u_2}.W = H_i.W + \spn_{\F_2}\{a\}$ and $H_i \subseteq H_{u_1} \cup H_{u_2}$.
+\end{enumerate}
+\end{definition}
+
+\begin{lemma}[Upward-Closed Filter Witness Lemma (\texttt{exists\_res\_crossing})]\label{lem:filter}
+Let $\mathcal{F}$ be any predicate on non-empty affine subspaces of $V_\ell$ satisfying: (1) $\mathcal{F}(H_{\mathrm{root}})$; (2) $\neg \mathcal{F}(A_{p,q})$ for all $p \neq q$; and (3) whenever $H_1 \subseteq H_2$ and $\mathcal{F}(H_1)$, we have $\mathcal{F}(H_2)$. Then every refutation $P$ contains a \texttt{res\_step} node $i$ with premises $u_1, u_2 < i$ such that $\mathcal{F}(H_i)$ holds while $\neg \mathcal{F}(H_{u_1})$ and $\neg \mathcal{F}(H_{u_2})$.
+\end{lemma}
+
+\begin{proof}
+Immediate by strong induction on $i \in \operatorname{Fin} S$, applied at $i = r$: an axiom node violates (2); a weakening node propagates $\mathcal{F}$ to $u < i$ by (3); a resolution node either propagates $\mathcal{F}$ to a premise $u_b < i$ or is itself the desired crossing.
+\end{proof}
+
+\begin{remark}[Gap-Free Quadratic Baseline]
+Pairing Lemma~\ref{lem:filter} with a point-anchored Hall-closure filter over near-bijections yields $274 \cdot \size(P) \ge 2^\ell(2^\ell + 1)$ for all $\ell \ge 24$ (formalized as \texttt{bphp\_general\_dag\_res\_xor\_quadratic\_lb} in \texttt{BphpGeneralDagQuadratic.lean}).
+\end{remark}
+
+\section{Pillar 1: Characteristic-2 Vandermonde--Reed--Muller Codes}
+
+Fix $N \ge 1$ and $W, d \ge 0$ with $W + d \le N$, and set $k = N - (W + d)$. Let $K = \F_{2^N}$ (\texttt{GaloisField 2 N}) with an $\F_2$-basis $\alpha_0, \dots, \alpha_{N-1} \in K$, and define the $\F_2$-linear injection
+\[
+  \lambda : \F_2^N \to K, \qquad \lambda(x) \;=\; \sum_{i=0}^{N-1} \iota(x_i)\,\alpha_i,
+\]
+where $\iota : \F_2 \to K$ is the canonical embedding (\texttt{z2K}). For $I \subseteq \operatorname{Fin} N$, let $m_I(x) = \prod_{i \in I} \iota(x_i)$. Define the Vandermonde--Reed--Muller code and its reduced tail subspace:
+\begin{align*}
+  \mathcal{W}_{N,W,d} &\;=\; \spn_K\bigl\{\, m_I(x)\lambda(x)^j \;:\; I \subseteq \operatorname{Fin} N,\; |I| \le W,\; 0 \le j < 2^k \,\bigr\}, \\
+  \mathcal{S}_{N,W,d} &\;=\; \spn_K\bigl\{\, m_J(x)\lambda(x)^j \;:\; J \subseteq \{k,\dots,N-1\},\; |J| \le W,\; 0 \le j < 2^k \,\bigr\}.
+\end{align*}
+
+\begin{lemma}[Moore-Matrix Invertibility (\texttt{mooreMatrix\_det\_ne\_zero})]\label{lem:moore}
+If $\alpha_0, \dots, \alpha_{k-1} \in K$ are $\F_2$-linearly independent in a field $K$ of characteristic $2$, then the $k \times k$ Moore matrix $A_{a,i} = \alpha_i^{2^a}$ ($0 \le a, i < k$) has $\det A \neq 0$.
+\end{lemma}
+
+\begin{proof}
+If $c^\top A = 0$, the linearized polynomial $P(T) = \sum_{a=0}^{k-1} c_a T^{2^a} \in K[T]$ is additive (as $\operatorname{char} K = 2$), hence vanishes on the entire $\F_2$-span of $\{\alpha_0, \dots, \alpha_{k-1}\}$, which has $2^k$ distinct elements. Since $\deg P \le 2^{k-1} < 2^k$, we must have $P = 0$ and therefore $c = 0$.
+\end{proof}
+
+\begin{lemma}[Frobenius--Moore Reduction Identities (\texttt{moore\_identities})]\label{lem:moore-id}
+In characteristic $2$, $\lambda(x)^{2^a} = \sum_{i=0}^{k-1} \alpha_i^{2^a}\iota(x_i) + \sum_{r=k}^{N-1} \alpha_r^{2^a}\iota(x_r)$ for every $0 \le a \le k$. Inverting the Moore matrix $A$ of Lemma~\ref{lem:moore} yields scalars $c_{i,a}, d_{i,r}, \beta_a, \gamma_r \in K$ such that for all $x \in \F_2^N$:
+\begin{align}
+  \iota(x_i) &\;=\; \sum_{a=0}^{k-1} c_{i,a}\,\lambda(x)^{2^a} + \sum_{r=k}^{N-1} d_{i,r}\,\iota(x_r) && (0 \le i < k), \label{eq:coord-elim}\\
+  \lambda(x)^{2^k} &\;=\; \sum_{a=0}^{k-1} \beta_a\,\lambda(x)^{2^a} + \sum_{r=k}^{N-1} \gamma_r\,\iota(x_r). \label{eq:pow-wrap}
+\end{align}
+\end{lemma}
+
+\begin{theorem}[Dimension Collapse (\texttt{monFn\_mul\_pow\_mem\_reducedSpace}, \texttt{finrank\_reducedSpace\_le})]\label{thm:dim-collapse}
+We have $\mathcal{W}_{N,W,d} \le \mathcal{S}_{N,W,d}$, and consequently
+\[
+  \dim_K(\mathcal{S}_{N,W,d}) \;\le\; 2^k \sum_{t=0}^{W} \binom{W+d}{t}, \qquad
+  \dim_K(\mathcal{S}_{N,W,d}^\perp) \;\ge\; 2^k \sum_{t=0}^{d-1} \binom{W+d}{t}.
+\]
+\end{theorem}
+
+\begin{proof}
+We prove that $|I| + \lfloor t/2^k \rfloor \le W \implies m_I(x)\lambda(x)^t \in \mathcal{S}_{N,W,d}$ in two steps:
+\begin{itemize}
+  \item \emph{Step 1 ($I \subseteq \{k,\dots,N-1\}$):} Strong induction on $t$. If $t < 2^k$, then $|I| \le W$ and $m_I(x)\lambda(x)^t$ is a generator of $\mathcal{S}_{N,W,d}$. If $t \ge 2^k$, write $t = 2^k + u$ and expand $\lambda(x)^{2^k}$ via~\eqref{eq:pow-wrap}:
+  \[
+    m_I(x)\lambda(x)^t \;=\; \sum_{a=0}^{k-1} \beta_a m_I(x)\lambda(x)^{u + 2^a} + \sum_{r=k}^{N-1} \gamma_r m_{I \cup \{r\}}(x)\lambda(x)^u.
+  \]
+  In the first sum, $u + 2^a < t$ and $\lfloor (u+2^a)/2^k \rfloor \le \lfloor t/2^k \rfloor$. In the second sum, $u < t$, $|I \cup \{r\}| \le |I| + 1$, and $\lfloor u/2^k \rfloor = \lfloor t/2^k \rfloor - 1$, preserving the invariant.
+  \item \emph{Step 2 (General $I \subseteq \operatorname{Fin} N$):} Induction on $e = |I \cap \{0,\dots,k-1\}|$. For $e = 0$, apply Step~1. For $e \ge 1$, pick $i_0 \in I$ with $i_0 < k$, set $I' = I \setminus \{i_0\}$, and expand $\iota(x_{i_0})$ via~\eqref{eq:coord-elim}:
+  \[
+    m_I(x)\lambda(x)^t \;=\; \sum_{a=0}^{k-1} c_{i_0,a} m_{I'}(x)\lambda(x)^{t + 2^a} + \sum_{r=k}^{N-1} d_{i_0,r} m_{I' \cup \{r\}}(x)\lambda(x)^t.
+  \]
+  Since $|I'| = |I| - 1$ and $\lfloor (t + 2^a)/2^k \rfloor \le \lfloor t/2^k \rfloor + 1$ (as $2^a < 2^k$), every term has $e - 1$ indices below $k$ and satisfies the invariant.
+\end{itemize}
+Taking $t = j < 2^k$ yields $\mathcal{W}_{N,W,d} \le \mathcal{S}_{N,W,d}$. Since $\dim_K(K^{\F_2^N}) = 2^N = 2^k \sum_{t=0}^{W+d}\binom{W+d}{t}$, rank-nullity gives the orthogonal dimension bound.
+\end{proof}
+
+\section{Pillar 2: Halving Reduction, Vandermonde Invariance, and Point Promotion}
+
+\begin{definition}[Capped $(1 - 2^{-d})$-Promotion (\texttt{IsPromClosed}, \texttt{promClosure})]
+A subset $U \subseteq \F_2^N$ is \emph{$(W, d)$-promotion-closed} if for every non-empty affine subspace $H \subseteq \F_2^N$ with $\codim(H) \le W$,
+\[
+  2^d \cdot |H \setminus U| \;\le\; |H| \quad\Longrightarrow\quad H \subseteq U.
+\]
+For $B \subseteq \F_2^N$, $\prom_{W,d}(B)$ is the intersection of all $(W,d)$-promotion-closed supersets of $B$.
+\end{definition}
+
+\begin{lemma}[Halving Reduction (\texttt{isPromClosed\_of\_exact\_codim})]\label{lem:halving}
+Suppose $W + d \le N$ and $U \subseteq \F_2^N$ satisfies the $(W,d)$-promotion implication on every affine subspace of \emph{exact} codimension $W$. Then $U$ is $(W,d)$-promotion-closed.
+\end{lemma}
+
+\begin{proof}
+Induct on $s = W - \codim(H)$. The case $s = 0$ is the hypothesis. For $s > 0$ ($\codim(H) < W \le N - d$), suppose $m = |H \setminus U| \ge 1$ and $2^d m \le |H|$:
+\begin{itemize}
+  \item If $m = 1$, pick any $a \notin H.W$ and take the half $H_0 \subset H$ of codimension $\codim(H) + 1$ containing the unique point $x_1 \in H \setminus U$. Then $|H_0| = 2^{N - \codim(H) - 1} \ge 2^d \ge 2^d |H_0 \setminus U|$, so $H_0 \subseteq U$ by induction, contradiction.
+  \item If $m \ge 2$, pick distinct $x_1, x_2 \in H \setminus U$ and a coordinate $j$ with $x_1(j) \neq x_2(j)$. Then $a = e_j \notin H.W$ splits $H = H_0 \sqcup H_1$ into two halves of codimension $\codim(H) + 1$ with $x_1 \in H_0 \setminus U$ and $x_2 \in H_1 \setminus U$. Since $|H_0 \setminus U| + |H_1 \setminus U| = m \le 2^{-d}|H|$, some half $H_b$ satisfies $2^d |H_b \setminus U| \le |H|/2 = |H_b|$, giving $H_b \subseteq U$ by induction, contradicting $|H_b \setminus U| \ge 1$.
+\end{itemize}
+Thus $m = 0$ and $H \subseteq U$.
+\end{proof}
+
+\begin{lemma}[Vandermonde Promotion Invariance (\texttt{zeroSet\_isPromClosed})]\label{lem:vandermonde}
+For every $v \in \mathcal{S}_{N,W,d}^\perp$, its zero set $Z(v) = \{x \in \F_2^N : v(x) = 0\}$ is $(W,d)$-promotion-closed.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:halving}, consider any affine subspace $H$ of exact codimension $W$ ($|H| = 2^{k+d}$) with $S = H \setminus Z(v)$ satisfying $|S| \le 2^{-d}|H| = 2^k$. Since $\codim(H) = W$, the indicator $\mathbf{1}_H : \F_2^N \to K$ is a product of $W$ affine linear forms over $\F_2$, hence a Boolean polynomial of degree $\le W$. Therefore $\mathbf{1}_H(x)\lambda(x)^j \in \mathcal{W}_{N,W,d} \le \mathcal{S}_{N,W,d}$ for all $0 \le j < 2^k$ (Theorem~\ref{thm:dim-collapse}), so orthogonality yields
+\[
+  \sum_{x \in S} v(x)\,\lambda(x)^j \;=\; \sum_{x \in \F_2^N} v(x)\,\mathbf{1}_H(x)\,\lambda(x)^j \;=\; 0 \qquad (0 \le j < |S| \le 2^k).
+\]
+Since $\lambda$ is injective, $\{\lambda(x) : x \in S\}$ are pairwise distinct elements of $K$; the $|S| \times |S|$ Vandermonde matrix is non-singular, forcing $v(x) = 0$ on $S$, hence $S = \emptyset$.
+\end{proof}
+
+\begin{theorem}[Exact Point-Promotion Bound (\texttt{point\_promotion\_lower\_bound})]\label{thm:point-prom}
+If $N \ge 1$, $W + d \le N$, and $\prom_{W,d}(B) = \F_2^N$, then
+\[
+  |B| \;\ge\; 2^{N - (W + d)} \sum_{t=0}^{d-1} \binom{W+d}{t}.
+\]
+\end{theorem}
+
+\begin{proof}
+If $v \in \mathcal{S}_{N,W,d}^\perp$ vanishes on $B$, then $B \subseteq Z(v)$, whence $\F_2^N = \prom_{W,d}(B) \subseteq Z(v)$ by Lemma~\ref{lem:vandermonde}, so $v = 0$. Thus $v \mapsto v|_B$ injects $\mathcal{S}_{N,W,d}^\perp$ into $K^B$, giving $|B| \ge \dim_K \mathcal{S}_{N,W,d}^\perp \ge 2^{N-(W+d)}\sum_{t=0}^{d-1}\binom{W+d}{t}$ by Theorem~\ref{thm:dim-collapse}.
+\end{proof}
+
+\section{Pillar 3: Lifted-Hamming-Ball Subspace-Seed Lemma}
+
+\begin{lemma}[Lifted-Hamming-Ball Subspace-Seed Lemma (\texttt{exists\_subspace\_lifted\_seed})]\label{lem:seed}
+Let $W + d \le N$ and $r \le W$, and set $k = N - (W+d)$ and $m = W - r + d$. For every affine subspace $E \subseteq \F_2^N$ of exact codimension $r$, there exists $B_E \subseteq E$ such that
+\[
+  |B_E| \;=\; 2^k \sum_{t=0}^{d-1}\binom{W - r + d}{t} \qquad\text{and}\qquad E \;\subseteq\; \prom_{W,d}(B_E).
+\]
+\end{lemma}
+
+\begin{proof}
+Since $\dim_{\F_2}(E) = N - r = m + k$, fix an affine bijection $\varphi : \F_2^m \times \F_2^k \xrightarrow{\sim} E$ and define the lifted Hamming ball $B_E = \{\varphi(y, z) : \wt(y) < d,\, z \in \F_2^k\}$. We show $\varphi(y,z) \in \prom_{W,d}(B_E)$ by strong induction on $w = \wt(y)$. For $w < d$, $\varphi(y,z) \in B_E$. For $w \ge d$, choose $I \subseteq \supp(y)$ of size $|I| = d$ and form the affine subcube
+\[
+  H \;=\; \bigl\{\varphi(y', z') : \forall i \notin I,\, y'_i = y_i,\; z' \in \F_2^k\bigr\} \;\subseteq\; E.
+\]
+Then $\codim(H) = r + (m - d) = W$ and $|H| = 2^{d+k}$. Every $\varphi(y', z') \in H$ with $y' \neq y$ has at least one coordinate in $I$ lowered from $1$ to $0$, so $\wt(y') < w$ and $\varphi(y', z') \in \prom_{W,d}(B_E)$ by induction. Hence $|H \setminus \prom_{W,d}(B_E)| \le 2^k = 2^{-d}|H|$, promoting $H$ (and thus $\varphi(y,z)$) into $\prom_{W,d}(B_E)$.
+\end{proof}
+
+\begin{theorem}[Arbitrary-$N$ Capped Subspace-Promotion Bound (\texttt{subspace\_promotion\_lower\_bound})]\label{thm:subspace-prom}
+Let $N \ge 1$, $W + d \le N$, $r \le W$, and let $E_1, \dots, E_K \subseteq \F_2^N$ be affine subspaces of codimension $\ge r$ with $\prom_{W,d}\bigl(\bigcup_{j=1}^K E_j\bigr) = \F_2^N$. Then
+\[
+  \sum_{t=0}^{d-1} \binom{W+d}{t} \;\le\; K \cdot \sum_{t=0}^{d-1} \binom{W - r + d}{t}.
+\]
+\end{theorem}
+
+\begin{proof}
+Enlarge each $E_j$ to a codimension-$r$ superset $E'_j \supseteq E_j$, apply Lemma~\ref{lem:seed} to obtain $B_j \subseteq E'_j$ of size $2^{N-W-d}\sum_{t<d}\binom{W-r+d}{t}$, and set $B_{\mathrm{tot}} = \bigcup_{j=1}^K B_j$. By monotonicity and idempotence of $\prom_{W,d}$, $\prom_{W,d}(B_{\mathrm{tot}}) = \F_2^N$. Applying Theorem~\ref{thm:point-prom} to $B_{\mathrm{tot}}$ and canceling $2^{N-W-d} > 0$ completes the proof.
+\end{proof}
+
+\section{Pillar 4: Zero-Gap Supermodular Hall-Closure Filter on $\BPHP$}
+
+For $W \le V_\ell = (\F_2^\ell)^{n+1}$ and $C \subseteq \operatorname{Fin}(n+1)$, let $V_C = \{v \in V_\ell : \forall i \notin C,\, v_i = 0\}$ and $g_W(C) = \dim_{\F_2}(W \cap V_C)$.
+
+\begin{proposition}[Supermodular Hall-Closure Engine (\texttt{BphpHallClosure.lean})]\label{prop:hall}
+For every $W \le V_\ell$ and $\tau \in \R$:
+\begin{enumerate}
+  \item \emph{Supermodularity:} $g_W(A) + g_W(B) \le g_W(A \cup B) + g_W(A \cap B)$ for all $A, B$.
+  \item \emph{Unique maximal closure:} $\score_{W,\tau}(C) = g_W(C) - \tau|C|$ has a unique inclusion-maximal maximizer $\Cl_\tau(W)$.
+  \item \emph{Exact \texttt{WEAK}-monotonicity:} $W_1 \le W_2 \implies \Cl_\tau(W_1) \subseteq \Cl_\tau(W_2)$.
+  \item \emph{Size bound:} For $\tau > 0$, $\tau|\Cl_\tau(W)| \le g_W(\Cl_\tau(W)) \le \dim_{\F_2}(W)$.
+  \item \emph{Axiom capture:} If $2\tau < \ell$ and $p \neq q$, then $\{p, q\} \subseteq \Cl_\tau(W_{p,q})$.
+\end{enumerate}
+\end{proposition}
+
+\begin{lemma}[Pair-Collision Bound Outside $C$ (\texttt{bphp\_pair\_collision\_le})]\label{lem:coll}
+Let $H = (W, x_0)$ be an affine subspace, $C = \Cl_\tau(W)$, and $K = (W_K, x) \subseteq H$ satisfy $W_K \le W + V_C$. For any $p \neq q$ with $\neg(p \in C \wedge q \in C)$,
+\[
+  2^{\ell - 2\tau} \cdot |\{y \in K : y_p = y_q\}| \;\le\; |K|.
+\]
+\end{lemma}
+
+\begin{proof}
+Every $v \in W_K \cap W_{p,q}$ lies in $(W + V_C) \cap V_{C \cup \{p,q\}} = (W \cap V_{C \cup \{p,q\}}) + V_C$, and $W_{p,q} \cap V_C = \{0\}$ since $\neg(p \in C \wedge q \in C)$. By optimality of $C = \Cl_\tau(W)$, $g_W(C \cup \{p,q\}) - g_W(C) \le \tau|(C \cup \{p,q\}) \setminus C| \le 2\tau$, so $\dim(W_K \cap W_{p,q}) \le 2\tau$. Thus $W_{p,q}$ imposes at least $\ell - 2\tau$ independent linear constraints on $K$.
+\end{proof}
+
+\begin{lemma}[Separating Linear Hash (\texttt{exists\_separating\_linear\_hash})]\label{lem:hash}
+If $x \in V_\ell$ is injective on $C$ and $|C|^2 < 2^t$, there exist $A_0, \dots, A_{t-1} \in \F_2^\ell$ such that for all $p \neq q \in C$, there exists $j < t$ with $\langle A_j, x_p \rangle \neq \langle A_j, x_q \rangle$.
+\end{lemma}
+
+\begin{proof}
+For uniform $A \in (\F_2^\ell)^t$, each fixed pair $p \neq q \in C$ collides under all $t$ hashes with probability $2^{-t}$; a union bound over $< |C|^2$ pairs leaves non-zero probability of separation.
+\end{proof}
+
+Fix $\ell \ge 240$ and set
+\[
+  W = \ell^2,\quad \tau = \lfloor \ell/3 \rfloor,\quad d = \lfloor \ell/4 \rfloor,\quad \maxC = \lfloor W/\tau \rfloor,\quad t = \lfloor \log_2(\maxC^2) \rfloor + 1,
+\]
+\[
+  \Delta = t \cdot \maxC = O(\ell \log \ell), \qquad W_{\mathrm{prom}} = W + \Delta.
+\]
+Direct integer checks confirm $\maxC^2 \cdot 2^d \le 2^{\ell - 2\tau}$ and $W_{\mathrm{prom}} + d \le (2^\ell + 1)\ell$ for all $\ell \ge 240$.
+
+\begin{theorem}[Zero-Gap Truncation Forces Full Promotion (\texttt{bphp\_truncation\_forces\_prom\_univ})]\label{thm:trunc}
+Let $\ell \ge 240$ and let $P$ be any Unrestricted General $\DagResXor$ refutation of $\BPHP(2^\ell + 1 \to 2^\ell)$. Let $U_0 = \bigcup_{\codim(H_i) \ge W} H_i$. Then $U^* := \prom_{W_{\mathrm{prom}},\, d}(U_0) = V_\ell$.
+\end{theorem}
+
+\begin{proof}
+Suppose $U^* \neq V_\ell$ and fix $y_{\mathrm{root}} \in V_\ell \setminus U^*$. Define
+\[
+  \mathcal{F}(H) \;:\Longleftrightarrow\; \codim(H) < W \;\wedge\; \exists x \in H \setminus U^*,\; x\text{ is injective on }\Cl_\tau(H.W).
+\]
+Then $\mathcal{F}(H_{\mathrm{root}})$ holds (witnessed by $y_{\mathrm{root}}$ as $\Cl_\tau(\{0\}) = \emptyset$), $\neg \mathcal{F}(A_{p,q})$ holds for all $p \neq q$ (by Proposition~\ref{prop:hall}(5)), and $\mathcal{F}$ is strictly \texttt{WEAK}-monotone with zero gap (by Proposition~\ref{prop:hall}(3)). By Lemma~\ref{lem:filter}, there is a \texttt{res\_step} node $H = H_i$ with premises $H_{u_1}, H_{u_2}$ sharing $W' = H.W + \spn_{\F_2}\{a\}$ such that $\mathcal{F}(H)$ holds while $\neg \mathcal{F}(H_{u_1})$ and $\neg \mathcal{F}(H_{u_2})$.
+
+Let $x \in H \setminus U^*$ witness $\mathcal{F}(H)$, $C = \Cl_\tau(H.W)$, and $C' = \Cl_\tau(W')$. Since $\dim(W') \le W$, Proposition~\ref{prop:hall}(4) gives $|C|, |C'| \le \maxC$. By Lemma~\ref{lem:hash}, pick $t$ separating linear hashes $A_0, \dots, A_{t-1}$ for $x|_C$, and set
+\[
+  K \;=\; \bigl\{y \in H : \forall p \in C,\, \forall j < t,\; \langle A_j, y_p \rangle = \langle A_j, x_p \rangle\bigr\} \;\subseteq\; H.
+\]
+Then $K.W \le H.W + V_C$ and $\codim(K) < W + t\maxC = W_{\mathrm{prom}}$. Because $x \in K \setminus U^*$ and $U^*$ is $(W_{\mathrm{prom}}, d)$-promotion-closed, we have $|K| < 2^d |K \setminus U^*|$. Every $y \in K$ is automatically injective on $C$ by construction of $A$, so failures of injectivity on $C'$ occur only on pairs $(p,q) \in C' \times C'$ with $p \neq q$ and $\neg(p \in C \wedge q \in C)$. By Lemma~\ref{lem:coll}, the set $\mathrm{Bad}_K \subseteq K$ of points not injective on $C'$ satisfies
+\[
+  |\mathrm{Bad}_K| \;\le\; \frac{\maxC^2}{2^{\ell - 2\tau}}\,|K| \;\le\; 2^{-d}|K| \;<\; |K \setminus U^*|.
+\]
+Hence there exists $z \in (K \setminus U^*) \setminus \mathrm{Bad}_K$. Since $z \in H \subseteq H_{u_1} \cup H_{u_2}$, we have $z \in H_{u_b}$ for some $b \in \{1,2\}$. Moreover $\codim(H_{u_b}) < W$ (otherwise $z \in H_{u_b} \subseteq U_0 \subseteq U^*$), so $z$ witnesses $\mathcal{F}(H_{u_b})$, a contradiction.
+\end{proof}
+
+\section{Main Theorems}
+
+Applying Theorem~\ref{thm:subspace-prom} with promotion cap $W_{\mathrm{prom}} = W + \Delta$ and codimension threshold $r = W$ to the high-codimension nodes of Theorem~\ref{thm:trunc} gives our main bounds immediately.
+
+\begin{theorem}[Exact Binomial Lower Bound (\texttt{bphp\_general\_dag\_res\_xor\_binom\_lb})]\label{thm:binom}
+For every $\ell \ge 240$ and every Unrestricted General $\DagResXor$ refutation $P$ of $\BPHP(2^\ell + 1 \to 2^\ell)$,
+\[
+  \sum_{i=0}^{d-1} \binom{W_{\mathrm{prom}} + d}{i} \;\le\; \size(P) \cdot \sum_{i=0}^{d-1} \binom{\Delta + d}{i}.
+\]
+\end{theorem}
+
+\begin{theorem}[Explicit $n^{\Omega(\log \log n)}$ Bound (\texttt{bphp\_general\_dag\_res\_xor\_superpoly\_explicit})]\label{thm:explicit}
+For every $\ell \ge 240$, every $q \in \N$ satisfying $q(\Delta + d) \le W_{\mathrm{prom}} + 1$, and every refutation $P : \mathrm{BphpDagResXor}\ \ell$,
+\[
+  q^{d - 1} \;\le\; d \cdot \size(P).
+\]
+\end{theorem}
+
+\begin{proof}
+In Theorem~\ref{thm:binom}, lower-bound the left-hand sum by its top term $\binom{W_{\mathrm{prom}}+d}{d-1}$ and upper-bound the right-hand sum by $d \binom{\Delta+d}{d-1}$ (using left-half binomial monotonicity, since $d \le \Delta$). For $q(B+m) \le A$, descending factorials give $q^m \binom{B+m}{m} \le \binom{A+m}{m}$; setting $A = W_{\mathrm{prom}} + 1$, $B = \Delta + 1$, $m = d - 1$ and canceling $\binom{\Delta+d}{d-1} > 0$ yields $q^{d-1} \le d \cdot \size(P)$.
+\end{proof}
+
+\begin{theorem}[Unconditional Superpolynomial Lower Bound (\texttt{bphp\_general\_dag\_res\_xor\_superpoly})]\label{thm:main}
+For every constant $C \in \N$, there exists $\ell_0 \in \N$ such that for every $\ell \ge \ell_0$ and every Unrestricted General $\DagResXor$ refutation $P$ of $\BPHP(2^\ell + 1 \to 2^\ell)$,
+\[
+  (2^\ell)^C \;\le\; \size(P).
+\]
+\end{theorem}
+
+\begin{proof}
+Set $q = 2^{4(C+2)}$ and $\ell_0 = \max(240,\; 1024 q^2,\; 32(C+2))$. For $\ell \ge \ell_0$, $q(\Delta + d) \le W_{\mathrm{prom}} + 1$ and $d \cdot (2^\ell)^C \le 2^{(C+1)\ell} \le 2^{4(C+2)(d-1)} = q^{d-1}$; apply Theorem~\ref{thm:explicit} and cancel $d > 0$.
+\end{proof}
+
+\section{Lean 4 Verification and Open Problems}
+
+The complete formalization consists of four self-contained Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) modules (\texttt{BphpHallClosure.lean}, \texttt{BphpGeneralDagQuadratic.lean}, \texttt{VandermondeRmPromotion.lean}, \texttt{BphpGeneralDagSuperpoly.lean}) compiling with zero errors, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and strictly standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), audited by \texttt{scripts/audit\_axioms.lean}.
+
+Pushing beyond $n^{\Omega(\log \log n)}$ toward $2^{n^{\Omega(1)}}$ reduces to relaxing the Pillar~4 parameter ceilings ($\Delta = O(\ell \log \ell)$, $d < \ell/2$, $W = \ell^2$). Because Pillars~1--3 (Theorem~\ref{thm:subspace-prom}) hold at arbitrary $N, W, d, r$ with zero constant loss, any formula and filter achieving $W/(\Delta + d) \ge 2$ with $d = n^{\Omega(1)}$ immediately yields an exponential lower bound.
+
+\end{document}
