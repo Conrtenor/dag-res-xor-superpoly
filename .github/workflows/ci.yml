@@ -28,6 +28,6 @@ jobs:
           fi
           echo "Zero sorry/admit/axiom/native_decide confirmed."
 
-      - name: Verify #print axioms on all main theorems
+      - name: "Verify #print axioms on all main theorems"
         run: |
           lake env lean scripts/audit_axioms.lean

@@ -1,6 +1,7 @@
 # An Unconditional Superpolynomial Size Lower Bound for Unrestricted General $\mathrm{DAG\ Res}(\oplus)$ via Characteristic-2 Vandermonde–Reed–Muller Codes and Supermodular Hall Closure
 
 **Author:** Mert Kurhan (`Conrtenor`)  
+**AI Assistance:** Gemini-assisted (Google DeepMind) — proof exploration, Python prototyping, and Lean 4 formalization  
 **Date:** 2026  
 **Formal Verification:** Complete, sorry-free Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) proof in [`DagResXorSuperpoly`](../DagResXorSuperpoly.lean)
 
@@ -297,3 +298,9 @@ Our bound is $n^{\Omega(\log \log n)}$ because of three transparent parameter ce
 3. **Truncation ceiling $W = \ell^2$:** Increasing $W$ to $n^\varepsilon$ causes $|C| \le W/\tau \approx n^\varepsilon/\ell$, making $\mathrm{maxC}^2 \cdot 2^d > 2^{\ell - 2\tau}$ unless either the collision gap grows with $n$ or the Hall-closure size is decoupled from $W$.
 
 Notice that Pillars 1–3 (`subspace_promotion_lower_bound`) already operate at **arbitrary** $N, W, d, r$ with **zero constant loss**—if a formula and filter achieve $W / (\Delta + d) \ge 2$ with $d = n^{\Omega(1)}$ (or $W / \Delta = n^{\Omega(1)}$ with $d = \Omega(\log n)$), Theorem 5.2 immediately delivers a truly exponential $2^{n^{\Omega(1)}}$ lower bound. Investigating tighter filters or alternative hard tautologies to push beyond $n^{\Omega(\log \log n)}$ is a natural next direction.
+
+---
+
+## Acknowledgments
+
+This work is **Gemini-assisted**: the proof exploration, constructive Python experiments, Lean 4 / Mathlib formalization, and manuscript drafting were developed collaboratively by Mert Kurhan with assistance from Gemini (Google DeepMind). All mathematical results are fully and independently machine-verified by the Lean 4 kernel with zero `sorry`s and strictly standard logical axioms.

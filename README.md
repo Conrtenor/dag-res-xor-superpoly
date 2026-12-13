@@ -1,5 +1,9 @@
 # Superpolynomial Lower Bound for Unrestricted General DAG Res(⊕)
 
+[![Lean 4 CI & Axiom Audit](https://github.com/Conrtenor/dag-res-xor-superpoly/actions/workflows/ci.yml/badge.svg)](https://github.com/Conrtenor/dag-res-xor-superpoly/actions/workflows/ci.yml)
+[![Gemini-Assisted](https://img.shields.io/badge/AI-Gemini--Assisted-4285F4?logo=googlegemini&logoColor=white)](#acknowledgments--ai-assistance)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+
 **Machine-verified in Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) — zero `sorry`, zero custom axioms, zero warnings.**
 
 This repository contains a completely self-contained Lean 4 formalization and accompanying technical preprint proving an **unconditional superpolynomial ($n^{\Omega(\log \log n)}$) size lower bound** for **Unrestricted General `DAG Res(⊕)`** (arbitrary DAG sharing, arbitrary proof depth, arbitrary re-asking, and arbitrary semantic weakening `WEAK`) refuting the Bit Pigeonhole Principle $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$.
@@ -109,6 +113,10 @@ Read the full mathematical write-up in [`paper/preprint.md`](paper/preprint.md) 
   note         = {Machine-verified in Lean 4 (v4.36.0 / Mathlib v4.36.0)}
 }
 ```
+
+## Acknowledgments & AI Assistance
+
+This research, proof development, numerical verification, and Lean 4 formalization were carried out by **Mert Kurhan** with **Gemini** (Google DeepMind) assistance (`gemini-assisted`), combining human research direction with AI-assisted mathematical exploration, Python prototyping, and Lean 4 / Mathlib proof engineering. Every mathematical claim is independently machine-checked by the Lean 4 kernel (`scripts/audit_axioms.lean` and GitHub Actions CI).
 
 ## License
 
