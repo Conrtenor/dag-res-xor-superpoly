@@ -28,3 +28,5 @@ All theorems must depend strictly on Lean's standard axioms:
 #print axioms DagResXorSuperpoly.bphp_cnf_dag_res_xor_binom_lb
 #print axioms DagResXorSuperpoly.bphp_cnf_dag_res_xor_superpoly_explicit
 #print axioms DagResXorSuperpoly.bphp_cnf_dag_res_xor_superpoly
+#print axioms DagResXorSuperpoly.stdResXorEmbed
+#print axioms DagResXorSuperpoly.bphp_std_res_xor_superpoly

@@ -353,9 +353,34 @@ For every Unrestricted General $\DagResXor$ refutation $P$ of the standard CNF e
 \end{enumerate}
 \end{corollary}
 
+Note that \texttt{BphpCnfDagResXor} changes only the axioms: its \texttt{res\_step} is still the model's rule, which asks both premises to have exactly the conclusion's linear part plus one form. Section~\ref{sec:syntactic} removes this restriction.
+
+\subsection{Textbook Syntactic $\mathrm{Res}(\oplus)$}\label{sec:syntactic}
+
+\begin{definition}[Syntactic $\mathrm{Res}(\oplus)$ (\texttt{StdResXorRefutation})]
+A \emph{linear clause} is a finite disjunction of linear literals $\langle f, x\rangle = c$ ($f \in V_\ell$, $c \in \F_2$); $x$ \emph{falsifies} it if every literal is false at $x$. A refutation of the $\BPHP$ CNF is a sequence of linear clauses $C_0, \dots, C_{S-1}$ ending in the empty clause, each justified by one of:
+\begin{itemize}
+  \item \textbf{Axiom:} $C_i = \bigvee_b (x_{p,b} = v_b + 1) \vee \bigvee_b (x_{q,b} = v_b + 1)$ for some $p \ne q$, $v \in \F_2^\ell$.
+  \item \textbf{Resolution:} for $u_1, u_2 < i$ and a form $f$, every literal of $C_{u_1}$ lies in $C_i$ or equals $(f = 0)$, and every literal of $C_{u_2}$ lies in $C_i$ or equals $(f = 1)$; that is, $C_i \supseteq C \cup D$ is derived from $C \vee (f = 0)$ and $D \vee (f = 1)$.
+  \item \textbf{Weakening:} for $u < i$, every point falsifying $C_i$ falsifies $C_u$.
+\end{itemize}
+\end{definition}
+
+\begin{theorem}[Factor-3 Simulation (\texttt{stdResXorEmbed})]\label{thm:syn-sim}
+Every syntactic refutation with $S$ lines yields a refutation $P' : \mathrm{BphpDagResXor}\ \ell$ of exact size $3S$.
+\end{theorem}
+
+\begin{proof}
+Place line $i$ at index $3i+2$ as its falsifying set $H = F(C_i)$ (an affine subspace; if it is empty, place an axiom node, which nothing later uses). Indices $3i, 3i+1$ are auxiliary. An axiom $C_{p,q,v}$ puts $A_{p,q}$ at $3i$ and derives $A_{p,q,v} \subseteq A_{p,q}$ at $3i+2$ by \texttt{weak\_step}. A weakening from $u$ becomes a \texttt{weak\_step} from $3u+2$. A resolution on $f$ with both halves $H \cap \{\langle f,x\rangle = b\}$ nonempty puts $H \cap \{f = 1\}$ at $3i$ and $H \cap \{f = 0\}$ at $3i+1$, both with linear part $W_H + \langle f\rangle$; each is a \texttt{weak\_step} from the premise whose resolved literal it falsifies, and $3i+2$ is a model \texttt{res\_step} from them. If one half is empty, $H$ lies in the other half and $3i+2$ is a single \texttt{weak\_step} from the matching premise. Unused auxiliary indices hold $A_{0,1}$. The root sits at $3r+2$ and equals $F(\emptyset) = V_\ell$.
+\end{proof}
+
+\begin{corollary}[\texttt{bphp\_std\_res\_xor\_superpoly}]\label{cor:syn}
+For every $C \in \N$ there is $\ell_0$ such that for all $\ell \ge \ell_0$, every syntactic $\mathrm{Res}(\oplus)$ refutation of the $\BPHP(2^\ell+1 \to 2^\ell)$ CNF has at least $(2^\ell)^C$ lines.
+\end{corollary}
+
 \section{Lean 4 Verification and Open Problems}
 
-The complete formalization consists of five self-contained Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) modules (\texttt{BphpHallClosure.lean}, \texttt{BphpGeneralDagQuadratic.lean}, \texttt{VandermondeRmPromotion.lean}, \texttt{BphpGeneralDagSuperpoly.lean}, \texttt{BphpCnfTransfer.lean}) compiling with zero errors, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and strictly standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), audited by \texttt{scripts/audit\_axioms.lean}.
+The complete formalization consists of six self-contained Lean~4 (\texttt{v4.36.0} / Mathlib \texttt{v4.36.0}) modules (\texttt{BphpHallClosure.lean}, \texttt{BphpGeneralDagQuadratic.lean}, \texttt{VandermondeRmPromotion.lean}, \texttt{BphpGeneralDagSuperpoly.lean}, \texttt{BphpCnfTransfer.lean}, \texttt{BphpResXorEmbedding.lean}) compiling with zero errors, zero warnings, zero \texttt{sorry}/\texttt{admit}/\texttt{native\_decide}, and strictly standard logical axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), audited by \texttt{scripts/audit\_axioms.lean}.
 
 Pushing beyond $n^{\Omega(\log \log n)}$ toward $2^{n^{\Omega(1)}}$ reduces to relaxing the Pillar~4 parameter ceilings ($\Delta = O(\ell \log \ell)$, $d < \ell/2$, $W = \ell^2$). Because Pillars~1--3 (Theorem~\ref{thm:subspace-prom}) hold at arbitrary $N, W, d, r$ with zero constant loss, any formula and filter achieving $W/(\Delta + d) \ge 2$ with $d = n^{\Omega(1)}$ immediately yields an exponential lower bound.
 

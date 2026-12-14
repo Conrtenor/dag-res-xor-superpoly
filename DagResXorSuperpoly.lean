@@ -8,3 +8,4 @@ import DagResXorSuperpoly.BphpGeneralDagQuadratic
 import DagResXorSuperpoly.VandermondeRmPromotion
 import DagResXorSuperpoly.BphpGeneralDagSuperpoly
 import DagResXorSuperpoly.BphpCnfTransfer
+import DagResXorSuperpoly.BphpResXorEmbedding
