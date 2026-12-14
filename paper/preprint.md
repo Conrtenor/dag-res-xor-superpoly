@@ -292,11 +292,32 @@ Because every standard CNF leaf $A_{p,q,v} = \{x : x_p = v \wedge x_q = v\}$ is 
 3. *(Explicit $n^{\Omega(\log \log n)}$, `bphp_cnf_dag_res_xor_superpoly_explicit`)* For all $\ell \ge 240$ and $q(\Delta + d) \le W_{\mathrm{prom}} + 1$, $q^{d-1} \le 2 d \cdot P.\mathrm{size}$.
 4. *(Superpolynomial, `bphp_cnf_dag_res_xor_superpoly`)* For every $C \in \mathbb{N}$, there exists $\ell_0 \in \mathbb{N}$ such that for all $\ell \ge \ell_0$, $(2^\ell)^C \le P.\mathrm{size}$.
 
+Note that `BphpCnfDagResXor` changes only the axioms: its `res_step` is still the model's rule, which asks both premises to have exactly the conclusion's linear part plus one form. Section 7.5 removes this restriction.
+
+### 7.5 Textbook Syntactic $\mathrm{Res}(\oplus)$
+
+**Definition 7.6 (Syntactic $\mathrm{Res}(\oplus)$ — `StdResXorRefutation`).** A *linear clause* is a finite disjunction of linear literals $\langle f, x\rangle = c$ ($f \in V_\ell$, $c \in \mathbb{F}_2$); $x$ *falsifies* it if every literal is false at $x$. A refutation of the $\mathsf{BPHP}$ CNF is a sequence of linear clauses $C_0, \dots, C_{S-1}$ ending in the empty clause, each justified by one of:
+- **Axiom:** $C_i$ is the CNF clause $\bigvee_b (x_{p,b} = v_b + 1) \vee \bigvee_b (x_{q,b} = v_b + 1)$ for some $p \ne q$ and $v \in \mathbb{F}_2^\ell$.
+- **Resolution:** for $u_1, u_2 < i$ and a form $f$, every literal of $C_{u_1}$ is in $C_i$ or equals $(f = 0)$, and every literal of $C_{u_2}$ is in $C_i$ or equals $(f = 1)$. This is the rule "from $C \vee (f = 0)$ and $D \vee (f = 1)$ derive $C \vee D$", with $C_i \supseteq C \cup D$ allowed.
+- **Weakening:** for $u < i$, every point falsifying $C_i$ falsifies $C_u$.
+
+**Theorem 7.7 (Factor-3 Simulation — `stdResXorEmbed`).** *Every syntactic refutation with $S$ lines yields a refutation $P' : \mathrm{BphpDagResXor}\ \ell$ of exact size $3S$.*
+
+*Proof.* Line $i$ is placed at index $3i+2$ as its falsifying set $F(C_i)$, an affine subspace (if $F(C_i)$ is empty, any axiom node is placed there instead and nothing later uses it). Indices $3i$ and $3i+1$ are auxiliary.
+- Axiom $C_{p,q,v}$: index $3i$ is $A_{p,q}$; index $3i+2$ is a `weak_step` from it, since $F(C_{p,q,v}) = A_{p,q,v} \subseteq A_{p,q}$.
+- Weakening from $u$: a `weak_step` from $3u+2$.
+- Resolution on $f$, with $H = F(C_i)$: if both halves $H \cap \{\langle f, x\rangle = b\}$ are nonempty, index $3i$ holds $H \cap \{f = 1\}$ and index $3i+1$ holds $H \cap \{f = 0\}$, both with linear part $W_H + \langle f\rangle$. Each is a `weak_step` from the matching premise $3u_k + 2$: on $H \cap \{f = 1\}$ the literal $(f = 0)$ is false, so $C_{u_1}$ is falsified, and similarly for $u_2$. Index $3i+2$ is then a model `res_step` from $3i, 3i+1$. If one half is empty, $H$ lies inside the other half, and index $3i+2$ is a single `weak_step` from the corresponding premise.
+- Unused auxiliary indices hold the axiom $A_{0,1}$.
+
+The root is placed at index $3r + 2$; it is $F(\emptyset) = V_\ell$. $\square$
+
+**Corollary 7.8 (`bphp_std_res_xor_superpoly`).** *For every $C \in \mathbb{N}$ there is $\ell_0$ such that for all $\ell \ge \ell_0$, every syntactic $\mathrm{Res}(\oplus)$ refutation of the $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$ CNF has at least $(2^\ell)^C$ lines.* (Apply `bphp_general_dag_res_xor_superpoly` with exponent $C + 1$ and use $3 < 4 \le 2^\ell$.)
+
 ---
 
 ## 8. Formal Verification in Lean 4
 
-The entire proof is formalized in 5 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~4,735 lines:
+The entire proof is formalized in 6 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~5,170 lines:
 
 | Module | Role | Key Verified Declarations |
 | :--- | :--- | :--- |
@@ -305,6 +326,7 @@ The entire proof is formalized in 5 self-contained Lean 4 (`v4.36.0` / Mathlib `
 | `VandermondeRmPromotion.lean` | Pillars 1–3 (arbitrary $N$) | `mooreMatrix_det_ne_zero`, `monFn_mul_pow_mem_reducedSpace`, `isPromClosed_of_exact_codim`, `zeroSet_isPromClosed`, `point_promotion_lower_bound`, `exists_subspace_lifted_seed`, `subspace_promotion_lower_bound` |
 | `BphpGeneralDagSuperpoly.lean` | Pillar 4 & Bundled Main Theorems | `bphp_pair_collision_le`, `exists_separating_linear_hash`, `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
 | `BphpCnfTransfer.lean` | Standard CNF `BphpCnfDagResXor` model, factor-2 simulation & transferred bounds | `BphpCnfDagResXor.toBundled`, `bphp_cnf_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_binom_lb`, `bphp_cnf_dag_res_xor_superpoly_explicit`, `bphp_cnf_dag_res_xor_superpoly` |
+| `BphpResXorEmbedding.lean` | Textbook syntactic Res(⊕) on the BPHP CNF, factor-3 simulation & lower bound | `StdResXorRefutation`, `stdResXorEmbed`, `stdResXor_embed_size`, `bphp_std_res_xor_superpoly` |
 
 All proofs compile with `lake build DagResXorSuperpoly` with zero warnings, zero `sorry`/`admit`/`native_decide`, and kernel `#print axioms` audit (`scripts/audit_axioms.lean`) confirms every theorem depends exclusively on `[propext, Classical.choice, Quot.sound]`.
 
