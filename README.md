@@ -2,6 +2,7 @@
 
 [![Lean 4 CI & Axiom Audit](https://github.com/Conrtenor/dag-res-xor-superpoly/actions/workflows/ci.yml/badge.svg)](https://github.com/Conrtenor/dag-res-xor-superpoly/actions/workflows/ci.yml)
 [![Gemini-Assisted](https://img.shields.io/badge/AI-Gemini--Assisted-4285F4?logo=googlegemini&logoColor=white)](#acknowledgments--ai-assistance)
+[![Claude-Assisted](https://img.shields.io/badge/AI-Claude--Assisted-D97757?logo=claude&logoColor=white)](#acknowledgments--ai-assistance)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 
 **Machine-verified in Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) — zero `sorry`, zero custom axioms, zero warnings.**
@@ -126,7 +127,7 @@ Read the full mathematical write-up in [`paper/preprint.md`](paper/preprint.md) 
 
 ## Acknowledgments & AI Assistance
 
-This research, proof development, numerical verification, and Lean 4 formalization were carried out by **Mert Kurhan** with **Gemini** (Google DeepMind) assistance (`gemini-assisted`), combining human research direction with AI-assisted mathematical exploration, Python prototyping, and Lean 4 / Mathlib proof engineering. Every mathematical claim is independently machine-checked by the Lean 4 kernel (`scripts/audit_axioms.lean` and GitHub Actions CI).
+This research, proof development, numerical verification, and Lean 4 formalization were carried out by **Mert Kurhan** with **Gemini** (Google DeepMind) assistance (`gemini-assisted`), combining human research direction with AI-assisted mathematical exploration, Python prototyping, and Lean 4 / Mathlib proof engineering. **Claude** (Anthropic) was used as an AI tool for an audit of the formal model's definitions, the Lean formalization of the textbook syntactic Res(⊕) system and its factor-3 simulation (`BphpResXorEmbedding.lean`), and the corresponding preprint section (§7.5). The AI systems are tools, not authors; the author is Mert Kurhan. Every mathematical claim is independently machine-checked by the Lean 4 kernel (`scripts/audit_axioms.lean` and GitHub Actions CI).
 
 ## License
 

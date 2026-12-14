@@ -1,7 +1,7 @@
 # An Unconditional Superpolynomial Size Lower Bound for Unrestricted General $\mathrm{DAG\ Res}(\oplus)$ via Characteristic-2 Vandermonde–Reed–Muller Codes and Supermodular Hall Closure
 
 **Author:** Mert Kurhan (`Conrtenor`)  
-**AI Assistance:** Gemini-assisted (Google DeepMind) — proof exploration, Python prototyping, and Lean 4 formalization  
+**AI Assistance:** Gemini-assisted (Google DeepMind) — proof exploration, Python prototyping, and Lean 4 formalization; Claude-assisted (Anthropic) — model audit and the textbook Res(⊕) simulation (§7.5)  
 **Date:** 2026  
 **Formal Verification:** Complete, sorry-free Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) proof in [`DagResXorSuperpoly`](../DagResXorSuperpoly.lean)
 
@@ -345,4 +345,4 @@ Notice that Pillars 1–3 (`subspace_promotion_lower_bound`) already operate at 
 
 ## Acknowledgments
 
-This work is **Gemini-assisted**: the proof exploration, constructive Python experiments, Lean 4 / Mathlib formalization, and manuscript drafting were developed collaboratively by Mert Kurhan with assistance from Gemini (Google DeepMind). All mathematical results are fully and independently machine-verified by the Lean 4 kernel with zero `sorry`s and strictly standard logical axioms.
+This work is **Gemini-assisted**: the proof exploration, constructive Python experiments, Lean 4 / Mathlib formalization, and manuscript drafting were developed collaboratively by Mert Kurhan with assistance from Gemini (Google DeepMind). Claude (Anthropic) was used as an AI tool to audit the formal model's definitions and to formalize the textbook syntactic $\mathrm{Res}(\oplus)$ system and its factor-3 simulation (§7.5, `BphpResXorEmbedding.lean`). The AI systems are tools, not authors. All mathematical results are fully and independently machine-verified by the Lean 4 kernel with zero `sorry`s and strictly standard logical axioms.
