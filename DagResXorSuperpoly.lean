@@ -9,3 +9,5 @@ import DagResXorSuperpoly.VandermondeRmPromotion
 import DagResXorSuperpoly.BphpGeneralDagSuperpoly
 import DagResXorSuperpoly.BphpCnfTransfer
 import DagResXorSuperpoly.BphpResXorEmbedding
+import DagResXorSuperpoly.WeakBphpSuperpoly
+import DagResXorSuperpoly.WeakBphpResXorEmbedding

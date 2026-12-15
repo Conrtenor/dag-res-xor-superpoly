@@ -43,6 +43,9 @@ $$\sum_{t=0}^{d-1} \binom{W + d}{t} \;\le\; K \cdot \sum_{t=0}^{d-1} \binom{W - 
 For every $\ell \ge 24$ and every Unrestricted General `DAG Res(⊕)` refutation $P$ of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$,
 $$274 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1) \quad (\text{bundled}), \qquad 548 \cdot P.\mathrm{size} \;\ge\; 2^\ell (2^\ell + 1) \quad (\text{standard CNF}).$$
 
+### 5. Weak BPHP: Any Number of Pigeons (`Weak.bphp_general_dag_res_xor_superpoly`, `Weak.bphp_std_res_xor_superpoly`)
+The argument never counts axioms and Pillars 1–3 do not depend on $N$, so it carries over to the weak principle $\mathsf{BPHP}(m \to 2^\ell)$ unchanged. For every $C$ there is $\ell_0$ such that for every $\ell \ge \ell_0$ and **every $m \ge 2^\ell + 1$**, every bundled refutation, and every textbook syntactic Res(⊕) refutation of the $\mathsf{BPHP}(m \to 2^\ell)$ CNF, has at least $n^C$ lines. $\ell_0$ does not depend on $m$. See [Relation to Prior Work](#relation-to-prior-work) for how this relates to Braun's result.
+
 ---
 
 ## Proof Architecture (4 Pillars)
@@ -80,7 +83,9 @@ flowchart TD
 | [`DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean`](DagResXorSuperpoly/BphpGeneralDagSuperpoly.lean) | Pillar 4 & Bundled Main Theorems: Hall-closure hash filter, exact binomial & superpolynomial lower bounds | `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
 | [`DagResXorSuperpoly/BphpCnfTransfer.lean`](DagResXorSuperpoly/BphpCnfTransfer.lean) | Standard CNF `BphpCnfDagResXor` model, factor-2 simulation & transferred quadratic/superpoly bounds | `BphpCnfDagResXor.toBundled`, `bphp_cnf_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_binom_lb`, `bphp_cnf_dag_res_xor_superpoly_explicit`, `bphp_cnf_dag_res_xor_superpoly` |
 | [`DagResXorSuperpoly/BphpResXorEmbedding.lean`](DagResXorSuperpoly/BphpResXorEmbedding.lean) | Textbook syntactic Res(⊕) on the BPHP CNF (linear clauses, resolution `C ∨ (f=0)`, `D ∨ (f=1)` ⊢ `C ∨ D`), factor-3 simulation & superpolynomial bound | `StdResXorRefutation`, `stdResXorEmbed`, `bphp_std_res_xor_superpoly` |
-| [`scripts/audit_axioms.lean`](scripts/audit_axioms.lean) | Kernel `#print axioms` audit script for all 17 main declarations | Confirms strictly `[propext, Classical.choice, Quot.sound]` |
+| [`DagResXorSuperpoly/WeakBphpSuperpoly.lean`](DagResXorSuperpoly/WeakBphpSuperpoly.lean) | Weak $\mathsf{BPHP}(m \to 2^\ell)$ for any $m \ge 2^\ell + 1$: bundled model, binomial & superpolynomial bounds | `Weak.bphp_general_dag_res_xor_binom_lb`, `Weak.bphp_general_dag_res_xor_superpoly` |
+| [`DagResXorSuperpoly/WeakBphpResXorEmbedding.lean`](DagResXorSuperpoly/WeakBphpResXorEmbedding.lean) | Weak $\mathsf{BPHP}(m \to 2^\ell)$: textbook syntactic Res(⊕), factor-3 simulation & bound | `Weak.StdResXorRefutation`, `Weak.stdResXorEmbed`, `Weak.bphp_std_res_xor_superpoly` |
+| [`scripts/audit_axioms.lean`](scripts/audit_axioms.lean) | Kernel `#print axioms` audit script for all 21 main declarations | Confirms strictly `[propext, Classical.choice, Quot.sound]` |
 | [`scripts/verify_numerics.py`](scripts/verify_numerics.py) | Standalone Python constructive sanity check for Pillars 1–3 & parameter scaling | Zero external dependencies (Python 3 stdlib) |
 | [`paper/preprint.md`](paper/preprint.md) | Full technical preprint (Markdown + LaTeX math) | Complete self-contained mathematical exposition |
 | [`paper/preprint.tex`](paper/preprint.tex) | arXiv-ready LaTeX source of the preprint | Compilable with `pdflatex` / `xelatex` |
@@ -111,6 +116,14 @@ python3 scripts/verify_numerics.py
 
 ---
 
+## Relation to Prior Work
+
+**This is not the first superpolynomial bound for unrestricted DAG Res(⊕).** Kamil Braun, [*An exponential lower bound for the bit pigeonhole principle in resolution over parities*](https://arxiv.org/abs/2609.23015) (arXiv:2609.23015, September 2026), claims the much stronger bound $\exp(n/(32768\ell^2)) = 2^{\Omega(n/\log^2 n)}$ for every $\ell \ge 32$. It covers the same proof system (textbook Res(⊕) with semantic weakening, as in `StdResXorRefutation`) and the same CNF encoding of $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$, so if correct it implies every bound here, and it came first. It is also Lean-formalized ([kbr-/math-research](https://github.com/kbr-/math-research)) and AI-assisted.
+
+The proofs are independent and use unrelated methods: Braun goes through polynomial calculus with extension variables and a Razborov-style degree bound, while this repository uses Vandermonde–Reed–Muller dual codes and a supermodular Hall-closure filter on the affine subspaces themselves. This repository is offered as an independent second proof of a superpolynomial bound. Neither work has been peer reviewed, to our knowledge. Braun's theorem is stated for $n+1$ pigeons; reading its stated parameter conditions, it gives roughly $\exp(\Omega(n^2/(m\ell^2)))$ for $m$ pigeons and nothing once $m \gtrsim n^2/\ell^2$. Our bound (result 5) holds for every $m$, and we know of no earlier superpolynomial size bound for unrestricted DAG Res(⊕) on weak BPHP with $m \gg n^2$ pigeons. Earlier results covered only restricted refutations (tree-like, regular, bounded or near-quadratic depth); see §1.1 of the [preprint](paper/preprint.md).
+
+---
+
 ## Preprint & Citation
 
 Read the full mathematical write-up in [`paper/preprint.md`](paper/preprint.md) or compile [`paper/preprint.tex`](paper/preprint.tex).
@@ -127,7 +140,7 @@ Read the full mathematical write-up in [`paper/preprint.md`](paper/preprint.md) 
 
 ## Acknowledgments & AI Assistance
 
-This research, proof development, numerical verification, and Lean 4 formalization were carried out by **Mert Kurhan** with **Gemini** (Google DeepMind) assistance (`gemini-assisted`), combining human research direction with AI-assisted mathematical exploration, Python prototyping, and Lean 4 / Mathlib proof engineering. **Claude** (Anthropic) was used as an AI tool for an audit of the formal model's definitions, the Lean formalization of the textbook syntactic Res(⊕) system and its factor-3 simulation (`BphpResXorEmbedding.lean`), and the corresponding preprint section (§7.5). The AI systems are tools, not authors; the author is Mert Kurhan. Every mathematical claim is independently machine-checked by the Lean 4 kernel (`scripts/audit_axioms.lean` and GitHub Actions CI).
+This research, proof development, numerical verification, and Lean 4 formalization were carried out by **Mert Kurhan** with **Gemini** (Google DeepMind) assistance (`gemini-assisted`), combining human research direction with AI-assisted mathematical exploration, Python prototyping, and Lean 4 / Mathlib proof engineering. **Claude** (Anthropic) was used as an AI tool for an audit of the formal model's definitions, the Lean formalization of the textbook syntactic Res(⊕) system and its factor-3 simulation (`BphpResXorEmbedding.lean`), the generalization to any number of pigeons (`WeakBphp*.lean`), and the corresponding preprint sections (§1.1, §7.5, §7.6). The AI systems are tools, not authors; the author is Mert Kurhan. Every mathematical claim is independently machine-checked by the Lean 4 kernel (`scripts/audit_axioms.lean` and GitHub Actions CI).
 
 ## License
 

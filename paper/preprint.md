@@ -20,6 +20,8 @@ The argument rests on four modular components:
 
 Substituting $W = \ell^2$, $d = \lfloor \ell/4 \rfloor$, and $\Delta = O(\ell \log \ell)$ into the subspace-promotion inequality gives $P.\mathrm{size} \ge (\ell / O(\log \ell))^{\Omega(\ell)} = n^{\Omega(\log \log n)}$.
 
+**Priority note.** This bound is not the first superpolynomial bound in this setting. Braun (arXiv:2609.23015, September 2026) claims the stronger bound $\exp(n/(32768\ell^2)) = 2^{\Omega(n/\log^2 n)}$ for the same proof system and the same CNF encoding of $\mathsf{BPHP}$, by a different method; see §1.1. Our contribution is an independent, elementary, machine-checked proof of a superpolynomial bound.
+
 ---
 
 ## 1. Introduction
@@ -34,6 +36,16 @@ Resolution over $\mathbb{F}_2$-linear equations, denoted $\mathrm{Res}(\oplus)$ 
 In this paper we present a clean, completely self-contained proof that overcomes both obstructions simultaneously. To handle arbitrary coordinate windows with zero loss, we lift the dual space from $\mathbb{F}_2$ to the characteristic-2 extension field $K = \mathbb{F}_{2^N}$ and multiply low-degree Boolean monomials by Vandermonde powers $\lambda(x)^j$ ($0 \le j < 2^k$) of an $\mathbb{F}_2$-linear injection $\lambda : \mathbb{F}_2^N \to \mathbb{F}_{2^N}$. To cancel the ambient dimension $N$ completely when measuring collections of high-codimension affine subspaces, we introduce an explicit **Lifted-Hamming-Ball Subspace-Seed** construction. Finally, to couple this geometric lower bound to $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$ with zero weakening gap, we pair the supermodular Hall-closure $\mathrm{Cl}_\tau(W)$ with a separating linear-hash refinement inside the resolution crossing step.
 
 Every theorem and lemma in this paper has been formally verified in Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) with zero `sorry`s and no axioms beyond Lean's standard logical foundation.
+
+### 1.1 Relation to Prior Work
+
+**Earlier unrestricted bound (Braun).** Kamil Braun, *An exponential lower bound for the bit pigeonhole principle in resolution over parities*, arXiv:2609.23015 (v1 19 September 2026, v2 3 November 2026), claims that every DAG-like $\mathrm{Res}(\oplus)$ refutation of the usual CNF $\mathsf{BPHP}$ with $n+1$ pigeons and $n = 2^\ell$ holes has more than $\exp(n/(32768\ell^2))$ lines for every $\ell \ge 32$, with no regularity or depth restriction. The paper's proof system is the one of our §7.5 (complementary-parity resolution on an arbitrary affine pivot, plus semantic weakening) and its formula is our standard CNF encoding, so its theorem, if correct, implies ours. It also predates ours: this repository was first released on 13 December 2026. Its main theorem is formalized in Lean 4 (`github.com/kbr-/math-research`, commit `8904bf09`), and the paper states that it was developed with substantial AI assistance. As far as we know, neither that paper nor this one has been peer reviewed.
+
+The two proofs share no technique. Braun simulates a refutation by a low-degree polynomial-calculus refutation with extension variables, removes the extension variables, and excludes the result with a Razborov-style degree argument. We work directly with the affine subspaces of the refutation, through characteristic-2 Vandermonde–Reed–Muller dual codes (§3–5) and a supermodular Hall-closure filter (§6). Our bound is much weaker, $n^{\Omega(\log\log n)}$ against $2^{\Omega(n/\log^2 n)}$. We offer this work as an independent second proof that unrestricted DAG $\mathrm{Res}(\oplus)$ needs superpolynomial size on $\mathsf{BPHP}$, not as the first one.
+
+**Weak BPHP with many pigeons.** Braun's theorem is stated for $n+1$ pigeons. Its general criterion allows any number $m$ of pigeons, but its stated parameter condition ($m\ln(4M) \le k^2$ with $k = O(n/\ell)$) gives roughly $\exp(\Omega(n^2/(m\ell^2)))$, which is empty once $m \gtrsim n^2/\ell^2$. This is our reading of the paper's conditions, not a claim about what its method could be adapted to prove. Our argument never counts axioms and does not depend on the ambient dimension, so it carries over unchanged to the weak principle $\mathsf{BPHP}(m \to 2^\ell)$ for every $m \ge 2^\ell + 1$ (§7.6). We are not aware of an earlier superpolynomial size bound for unrestricted DAG $\mathrm{Res}(\oplus)$ on weak $\mathsf{BPHP}$ with $m \gg n^2$ pigeons. Earlier work on that formula gives exponential bounds for bounded-depth and tree-like refutations, and a width bound for DAG-like ones.
+
+**Restricted bounds.** Before Braun's preprint, superpolynomial size lower bounds for $\mathrm{Res}(\oplus)$ were known only for restricted refutations. Itsykson and Sokolov proved bounds for tree-like $\mathrm{Res}(\oplus)$. Efremenko, Garlík and Itsykson (STOC 2024; SIAM J. Comput. 54(4), 2025) proved an exponential bound for regular $\mathrm{Res}(\oplus)$ refutations of $\mathsf{BPHP}$. Later work reached bounded-depth and nearly-quadratic-depth refutations; Itsykson, Podolskii and Shekhovtsov (CCC 2026) note that the resulting unrestricted size consequence is only quadratic.
 
 ---
 
@@ -313,11 +325,17 @@ The root is placed at index $3r + 2$; it is $F(\emptyset) = V_\ell$. $\square$
 
 **Corollary 7.8 (`bphp_std_res_xor_superpoly`).** *For every $C \in \mathbb{N}$ there is $\ell_0$ such that for all $\ell \ge \ell_0$, every syntactic $\mathrm{Res}(\oplus)$ refutation of the $\mathsf{BPHP}(2^\ell + 1 \to 2^\ell)$ CNF has at least $(2^\ell)^C$ lines.* (Apply `bphp_general_dag_res_xor_superpoly` with exponent $C + 1$ and use $3 < 4 \le 2^\ell$.)
 
+### 7.6 Weak BPHP: Any Number of Pigeons
+
+Nothing in §3–7 uses the number of pigeons beyond the dimension check $W_{\mathrm{prom}} + d \le N$. Pillars 1–3 do not depend on $N$, and the filter of §6 excludes axioms without counting them. So the whole argument runs on $\mathsf{BPHP}(m \to 2^\ell)$, with ambient space $(\mathbb{F}_2^\ell)^m$ and collision axioms for all pairs $p \ne q$ in $[m]$, for every $m \ge 2^\ell + 1$. `WeakBphpSuperpoly.lean` and `WeakBphpResXorEmbedding.lean` (namespace `DagResXorSuperpoly.Weak`) are generated from the $2^\ell+1$ development by replacing `Fin (2^ℓ+1)` with `Fin m`.
+
+**Theorem 7.9 (`Weak.bphp_general_dag_res_xor_superpoly`, `Weak.bphp_std_res_xor_superpoly`).** *For every $C \in \mathbb{N}$ there is $\ell_0$ such that for all $\ell \ge \ell_0$ and all $m \ge 2^\ell + 1$, every bundled `BphpDagResXor ℓ m` refutation, and every syntactic $\mathrm{Res}(\oplus)$ refutation of the $\mathsf{BPHP}(m \to 2^\ell)$ CNF, has at least $(2^\ell)^C$ lines.* The threshold $\ell_0$ does not depend on $m$. The exact binomial bound (`Weak.bphp_general_dag_res_xor_binom_lb`) holds verbatim for every such $m$.
+
 ---
 
 ## 8. Formal Verification in Lean 4
 
-The entire proof is formalized in 6 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~5,170 lines:
+The entire proof is formalized in 8 self-contained Lean 4 (`v4.36.0` / Mathlib `v4.36.0`) modules totaling ~6,950 lines:
 
 | Module | Role | Key Verified Declarations |
 | :--- | :--- | :--- |
@@ -327,12 +345,16 @@ The entire proof is formalized in 6 self-contained Lean 4 (`v4.36.0` / Mathlib `
 | `BphpGeneralDagSuperpoly.lean` | Pillar 4 & Bundled Main Theorems | `bphp_pair_collision_le`, `exists_separating_linear_hash`, `bphp_truncation_forces_prom_univ`, `bphp_general_dag_res_xor_binom_lb`, `bphp_general_dag_res_xor_superpoly_explicit`, `bphp_general_dag_res_xor_superpoly` |
 | `BphpCnfTransfer.lean` | Standard CNF `BphpCnfDagResXor` model, factor-2 simulation & transferred bounds | `BphpCnfDagResXor.toBundled`, `bphp_cnf_dag_res_xor_quadratic_lb`, `bphp_cnf_dag_res_xor_binom_lb`, `bphp_cnf_dag_res_xor_superpoly_explicit`, `bphp_cnf_dag_res_xor_superpoly` |
 | `BphpResXorEmbedding.lean` | Textbook syntactic Res(⊕) on the BPHP CNF, factor-3 simulation & lower bound | `StdResXorRefutation`, `stdResXorEmbed`, `stdResXor_embed_size`, `bphp_std_res_xor_superpoly` |
+| `WeakBphpSuperpoly.lean` | Weak $\mathsf{BPHP}(m \to 2^\ell)$, any $m \ge 2^\ell+1$: bundled model & bounds (§7.6) | `Weak.bphp_general_dag_res_xor_binom_lb`, `Weak.bphp_general_dag_res_xor_superpoly` |
+| `WeakBphpResXorEmbedding.lean` | Weak $\mathsf{BPHP}(m \to 2^\ell)$: textbook syntactic Res(⊕) & bound (§7.6) | `Weak.StdResXorRefutation`, `Weak.stdResXorEmbed`, `Weak.bphp_std_res_xor_superpoly` |
 
 All proofs compile with `lake build DagResXorSuperpoly` with zero warnings, zero `sorry`/`admit`/`native_decide`, and kernel `#print axioms` audit (`scripts/audit_axioms.lean`) confirms every theorem depends exclusively on `[propext, Classical.choice, Quot.sound]`.
 
 ---
 
 ## 9. Discussion & Open Directions Toward Exponential Bounds ($2^{n^{\Omega(1)}}$)
+
+Braun's claimed bound (§1.1) already reaches $2^{\Omega(n/\log^2 n)}$ by an algebraic route. The question in this section is narrower: how far the closure-and-promotion method of this paper can be pushed on its own.
 
 Our bound is $n^{\Omega(\log \log n)}$ because of three transparent parameter ceilings in Pillar 4:
 1. **Hash slack $\Delta = O(\ell \log \ell)$:** Separating $|C| \le W/\tau$ pigeons via linear hashing costs $t|C| = \Theta(\frac{W}{\tau} \log \frac{W}{\tau})$ additional codimension, limiting the ratio $W_{\mathrm{prom}} / (\Delta + d) = \Theta(\tau / \log(W/\tau)) = \Theta(\ell / \log \ell)$.
@@ -345,4 +367,4 @@ Notice that Pillars 1–3 (`subspace_promotion_lower_bound`) already operate at 
 
 ## Acknowledgments
 
-This work is **Gemini-assisted**: the proof exploration, constructive Python experiments, Lean 4 / Mathlib formalization, and manuscript drafting were developed collaboratively by Mert Kurhan with assistance from Gemini (Google DeepMind). Claude (Anthropic) was used as an AI tool to audit the formal model's definitions and to formalize the textbook syntactic $\mathrm{Res}(\oplus)$ system and its factor-3 simulation (§7.5, `BphpResXorEmbedding.lean`). The AI systems are tools, not authors. All mathematical results are fully and independently machine-verified by the Lean 4 kernel with zero `sorry`s and strictly standard logical axioms.
+This work is **Gemini-assisted**: the proof exploration, constructive Python experiments, Lean 4 / Mathlib formalization, and manuscript drafting were developed collaboratively by Mert Kurhan with assistance from Gemini (Google DeepMind). Claude (Anthropic) was used as an AI tool to audit the formal model's definitions and to formalize the textbook syntactic $\mathrm{Res}(\oplus)$ system and its factor-3 simulation (§7.5, `BphpResXorEmbedding.lean`), and to generalize the formalization to the weak principle with any number of pigeons (§7.6, `WeakBphp*.lean`). The AI systems are tools, not authors. All mathematical results are fully and independently machine-verified by the Lean 4 kernel with zero `sorry`s and strictly standard logical axioms.
